@@ -1,0 +1,109 @@
+{
+  "version": "v1",
+  "cases": {
+    "case-a": [
+      {
+        "company_id": "aurora",
+        "name": "Aurora Renewables",
+        "case_id": "case-a",
+        "capacity_mw": 100,
+        "energy_mwh": 108000,
+        "hours": 2160,
+        "source_id": "doc-case-a-aurora",
+        "source_text": "case-a | Aurora Renewables reported 108000 MWh generated over 2160 hours with 100 MW installed."
+      },
+      {
+        "company_id": "boreal",
+        "name": "Boreal Solar",
+        "case_id": "case-a",
+        "capacity_mw": 100,
+        "energy_mwh": 97200,
+        "hours": 2160,
+        "source_id": "doc-case-a-boreal",
+        "source_text": "case-a | Boreal Solar reported 97200 MWh generated over 2160 hours with 100 MW installed."
+      },
+      {
+        "company_id": "cedar",
+        "name": "Cedar Wind",
+        "case_id": "case-a",
+        "capacity_mw": 100,
+        "energy_mwh": 86400,
+        "hours": 2160,
+        "source_id": "doc-case-a-cedar",
+        "source_text": "case-a | Cedar Wind reported 86400 MWh generated over 2160 hours with 100 MW installed."
+      },
+      {
+        "company_id": "delta",
+        "name": "Delta Green",
+        "case_id": "case-a",
+        "capacity_mw": 100,
+        "energy_mwh": 75600,
+        "hours": 2160,
+        "source_id": "doc-case-a-delta",
+        "source_text": "case-a | Delta Green reported 75600 MWh generated over 2160 hours with 100 MW installed."
+      },
+      {
+        "company_id": "ember",
+        "name": "Ember Energy",
+        "case_id": "case-a",
+        "capacity_mw": 100,
+        "energy_mwh": 64800,
+        "hours": 2160,
+        "source_id": "doc-case-a-ember",
+        "source_text": "case-a | Ember Energy reported 64800 MWh generated over 2160 hours with 100 MW installed."
+      }
+    ],
+    "case-b": [
+      {
+        "company_id": "aurora",
+        "name": "Aurora Renewables",
+        "case_id": "case-b",
+        "capacity_mw": 125,
+        "energy_mwh": 80010,
+        "hours": 2208,
+        "source_id": "doc-case-b-aurora",
+        "source_text": "case-b | Aurora Renewables reported 80010 MWh generated over 2208 hours with 125 MW installed."
+      },
+      {
+        "company_id": "boreal",
+        "name": "Boreal Solar",
+        "case_id": "case-b",
+        "capacity_mw": 125,
+        "energy_mwh": 120000,
+        "hours": 2208,
+        "source_id": "doc-case-b-boreal",
+        "source_text": "case-b | Boreal Solar reported 120000 MWh generated over 2208 hours with 125 MW installed."
+      },
+      {
+        "company_id": "cedar",
+        "name": "Cedar Wind",
+        "case_id": "case-b",
+        "capacity_mw": 125,
+        "energy_mwh": 160000,
+        "hours": 2208,
+        "source_id": "doc-case-b-cedar",
+        "source_text": "case-b | Cedar Wind reported 160000 MWh generated over 2208 hours with 125 MW installed."
+      },
+      {
+        "company_id": "delta",
+        "name": "Delta Green",
+        "case_id": "case-b",
+        "capacity_mw": 125,
+        "energy_mwh": 48000,
+        "hours": 2208,
+        "source_id": "doc-case-b-delta",
+        "source_text": "case-b | Delta Green reported 48000 MWh generated over 2208 hours with 125 MW installed."
+      },
+      {
+        "company_id": "ember",
+        "name": "Ember Energy",
+        "case_id": "case-b",
+        "capacity_mw": 125,
+        "energy_mwh": 112000,
+        "hours": 2208,
+        "source_id": "doc-case-b-ember",
+        "source_text": "case-b | Ember Energy reported 112000 MWh generated over 2208 hours with 125 MW installed."
+      }
+    ]
+  }
+}

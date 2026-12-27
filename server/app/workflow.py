@@ -1,0 +1,498 @@
+from collections.abc import Iterator
+from contextlib import contextmanager
+from datetime import timedelta
+from typing import Any
+
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from . import models as m, schemas as s
+from .config import Settings
+from .db import Database
+from .discovery import CAPABILITY, BUSY, rank_candidates
+from .identity import AgentId, Reader, utc
+from .security import authorized, database, deny, operator, settings
+from .validator import Source, digest, validate_final, validate_research, validate_review
+from .trust import record, settle
+
+router = APIRouter()
+
+
+def event(session: Session, run: m.Run, kind: s.EventType, code: str, *,
+          actor: str = "server", stage: m.Stage | None = None, **detail: Any) -> None:
+    session.add(m.Event(run_id=run.id, kind=kind, actor_id=None if actor == "server" else actor,
+                        actor_type=actor if actor in {"operator", "server"} else "agent",
+                        target_id=stage.id if stage else run.id, detail={"code": code, **detail}))
+
+
+def stages(session: Session, run_id: str) -> list[m.Stage]:
+    return list(session.scalars(select(m.Stage).where(m.Stage.run_id == run_id)
+                                .order_by(m.Stage.created_at, m.Stage.id)))
+
+
+def current(session: Session, run_id: str, role: s.Role) -> m.Stage | None:
+    return session.scalar(select(m.Stage).where(m.Stage.run_id == run_id, m.Stage.role == role)
+                          .order_by(m.Stage.attempt.desc()).limit(1))
+
+
+def find(session: Session, model: type[m.Run] | type[m.Stage], identifier: str) -> Any:
+    row = session.get(model, identifier)
+    if row is None:
+        raise HTTPException(404, "Resource not found")
+    return row
+
+
+def active(session: Session, run: m.Run) -> None:
+    network = session.get(m.NetworkState, 1)
+    if network is None or network.status != "running" or run.epoch != network.epoch:
+        raise HTTPException(409, "Network unavailable")
+    if run.status != "running":
+        raise HTTPException(409, "Workflow is closed")
+
+
+def terminate(session: Session, run: m.Run, reason: str, config: Settings, *, cancelled: bool = False) -> None:
+    run.status = s.WorkflowStatus.CANCELLED if cancelled else s.WorkflowStatus.FAILED
+    run.completed_at = m.utc_now()
+    for stage in stages(session, run.id):
+        if stage.status in (*BUSY, "pending"):
+            stage.status = s.StageStatus.CANCELLED
+            stage.version += 1
+            event(session, run, s.EventType.STAGE, "STAGE_CANCELLED", stage=stage)
+            settle(session, run, stage, config)
+    event(session, run, s.EventType.RUN, "RUN_CANCELLED" if cancelled else "RUN_FAILED", reason=reason)
+
+
+def researcher_for(session: Session, run: m.Run, role: s.Role) -> m.Agent | None:
+    research = current(session, run.id, s.Role.RESEARCH) if role == s.Role.REVIEW else None
+    return session.get(m.Agent, research.assignee_id) if research and research.assignee_id else None
+
+
+def decide(session: Session, run: m.Run, role: s.Role, config: Settings, *,
+           actor: str, stage: m.Stage | None = None, assign: bool = False) -> m.Decision:
+    requester = session.get(m.Agent, actor) if actor not in ("server", "operator") else None
+    candidates = rank_candidates(session, run.id, role, config.min_discovery_trust,
+                                 requester, researcher_for(session, run, role))
+    chosen = next((x.agent_id for x in candidates if x.eligible), None)
+    decision = m.Decision(run_id=run.id, stage_id=stage.id if stage else None,
+                          role=role, chosen_id=chosen,
+                          candidate_snapshot=[x.model_dump() for x in candidates],
+                          reason="HIGHEST_TRUST_STABLE_ID" if chosen else "NO_ELIGIBLE_AGENT")
+    session.add(decision)
+    session.flush()
+    event(session, run, s.EventType.DISCOVERY, "AGENT_DISCOVERED", actor=actor, stage=stage,
+          decision_id=decision.id, capability=CAPABILITY[role], eligible=sum(x.eligible for x in candidates))
+    if assign and chosen:
+        stage.assignee_id = chosen
+        stage.status = s.StageStatus.OFFERED
+        stage.offer_deadline = m.utc_now() + timedelta(seconds=config.offer_seconds)
+        event(session, run, s.EventType.DISCOVERY, "AGENT_SELECTED", actor=actor,
+              stage=stage, decision_id=decision.id, agent_id=chosen)
+        event(session, run, s.EventType.STAGE, "STAGE_OFFERED", actor=actor, stage=stage, agent_id=chosen)
+    return decision
+
+
+def offer(session: Session, run: m.Run, role: s.Role, config: Settings, *,
+          actor: str, attempt: int = 1, artifact_id: str | None = None) -> m.Stage:
+    stage = m.Stage(run_id=run.id, role=role, attempt=attempt, status="pending",
+                    requester_id=None if actor in {"server", "operator"} else actor,
+                    input_artifact_id=artifact_id)
+    session.add(stage)
+    session.flush()
+    if decide(session, run, role, config, actor=actor, stage=stage, assign=True).chosen_id is None:
+        terminate(session, run, f"NO_ELIGIBLE_{role.upper()}", config)
+    return stage
+
+
+def reap(database: Database, config: Settings) -> None:
+    with database.transaction(write=True) as session:
+        network = session.get(m.NetworkState, 1)
+        now = m.utc_now()
+        for run in session.scalars(select(m.Run).where(m.Run.status == "running")):
+            if network is None or network.status != "running" or network.epoch != run.epoch:
+                terminate(session, run, "NETWORK_UNAVAILABLE", config, cancelled=True)
+                continue
+            items = stages(session, run.id)
+            timed_out = [x for x in items if x.status == "accepted" and x.deadline <= now]
+            if timed_out:
+                for stage in timed_out:
+                    if stage.role == "planner" and any(
+                        child.role != "planner" and child.status in ("pending", "offered", "accepted")
+                        for child in items
+                    ):
+                        continue
+                    stage.status = s.StageStatus.TIMED_OUT
+                    stage.version += 1
+                    event(session, run, s.EventType.STAGE, "STAGE_TIMED_OUT", stage=stage)
+                    settle(session, run, stage, config)
+                terminate(session, run, "EXECUTION_TIMEOUT", config)
+                continue
+            for stage in items:
+                if stage.status == "offered" and stage.offer_deadline <= now:
+                    stage.status = s.StageStatus.EXPIRED
+                    stage.version += 1
+                    event(session, run, s.EventType.STAGE, "STAGE_EXPIRED", stage=stage)
+                    settle(session, run, stage, config)
+                    session.flush()
+                    offer(session, run, stage.role, config, actor=stage.requester_id or "server",
+                          attempt=stage.attempt + 1, artifact_id=stage.input_artifact_id)
+                    if run.status != "running":
+                        break
+
+
+def case_for(request: Request, run: m.Run) -> tuple[Source, ...]:
+    version, cases = request.app.state.dataset
+    case = cases.get(run.case_id)
+    if case is None or version != run.dataset_version or case_hash(version, case) != run.case_fingerprint:
+        raise HTTPException(409, "Canonical dataset changed")
+    return case
+
+
+def case_hash(version: str, case: tuple[Source, ...]) -> str:
+    return digest({"version": version, "metric": "capacity_factor", "sources": [x.model_dump() for x in case]})
+
+
+def artifact_for(session: Session, stage: m.Stage | None) -> m.Artifact | None:
+    if stage is None:
+        return None
+    return session.scalars(select(m.Artifact).where(m.Artifact.stage_id == stage.id)).one_or_none()
+
+
+def artifact_data(artifact: m.Artifact) -> dict:
+    return {"id": artifact.id, "sha256": artifact.canonical_hash,
+            "status": artifact.validation_status, "payload": artifact.structured_payload}
+
+
+def stage_data(stage: m.Stage) -> dict:
+    return s.StageView(id=stage.id, run_id=stage.run_id, role=stage.role, status=stage.status,
+                       assignee_id=stage.assignee_id, version=stage.version,
+                       deadline=utc(stage.deadline) if stage.deadline else None).model_dump()
+
+
+def decision_data(decision: m.Decision) -> dict:
+    return {"id": decision.id, "run_id": decision.run_id, "stage_id": decision.stage_id,
+            "role": decision.role, "capability": CAPABILITY[decision.role], "chosen_id": decision.chosen_id,
+            "reason": decision.reason, "created_at": utc(decision.created_at),
+            "candidates": decision.candidate_snapshot}
+
+
+def member(session: Session, run: m.Run, actor: str) -> None:
+    if actor != "operator":
+        authorized(session, actor, control=True)
+        if not any(x.assignee_id == actor for x in stages(session, run.id)):
+            raise HTTPException(403, "Not a participant")
+
+
+def run_outcome(session: Session, run: m.Run) -> str | None:
+    if run.status not in ("failed", "cancelled"):
+        return None
+    row = session.scalar(select(m.Event).where(m.Event.run_id == run.id, m.Event.kind == "run")
+                         .order_by(m.Event.id.desc()).limit(1))
+    return row.detail.get("reason") if row else None
+
+
+def assigned(session: Session, stage: m.Stage, actor: str, permission: s.Permission) -> m.Run:
+    authorized(session, actor, permission=permission)
+    if stage.assignee_id != actor:
+        raise HTTPException(403, "Not the assignee")
+    run = find(session, m.Run, stage.run_id)
+    active(session, run)
+    return run
+
+
+@contextmanager
+def mutation(request: Request, actor: str) -> Iterator[Session]:
+    try:
+        with database(request).transaction(write=True) as session:
+            yield session
+    except HTTPException as exc:
+        if exc.status_code == 403:
+            raise deny(request, "workflow_authorization_denied", 403, actor) from None
+        raise
+
+
+@router.post("/runs", status_code=201, dependencies=[Depends(operator)])
+def create_run(body: s.RunCreate, request: Request) -> dict:
+    version, cases = request.app.state.dataset
+    if body.dataset_version != version or body.case_id not in cases:
+        raise HTTPException(422, "Unsupported case or dataset version")
+    with database(request).transaction(write=True) as session:
+        network = session.get(m.NetworkState, 1)
+        if network is None or network.status != "running":
+            raise HTTPException(409, "Network unavailable")
+        run = m.Run(operator_id="operator", case_id=body.case_id, dataset_version=version,
+                    case_fingerprint=case_hash(version, cases[body.case_id]), epoch=network.epoch,
+                    status=s.WorkflowStatus.CREATED)
+        session.add(run)
+        session.flush()
+        event(session, run, s.EventType.RUN, "RUN_CREATED", actor="operator", case_id=run.case_id)
+        run.status = s.WorkflowStatus.RUNNING
+        event(session, run, s.EventType.RUN, "RUN_STARTED", actor="operator")
+        offer(session, run, s.Role.PLANNER, settings(request), actor="operator")
+        return {"id": run.id, "case_id": run.case_id, "status": run.status,
+                "reason": run_outcome(session, run)}
+
+
+@router.get("/runs/{run_id}")
+def read_run(run_id: s.Id, request: Request, actor: Reader) -> dict:
+    with database(request).transaction() as session:
+        run = find(session, m.Run, run_id)
+        member(session, run, actor)
+        items = stages(session, run.id)
+        outcomes = []
+        for stage in items:
+            if actor != "operator" and stage.assignee_id != actor:
+                continue
+            artifact = artifact_for(session, stage)
+            if artifact is not None:
+                validation = session.scalar(select(m.Validation).where(m.Validation.artifact_id == artifact.id))
+                if validation is not None:
+                    outcomes.append({"stage_id": stage.id, "artifact_id": artifact.id,
+                                     "passed": validation.passed, "checks": validation.checks})
+        return {"id": run.id, "case_id": run.case_id, "dataset_version": run.dataset_version,
+                "epoch": run.epoch, "status": run.status,
+                "reason": run_outcome(session, run), "validations": outcomes,
+                "stages": [stage_data(x) for x in items],
+                "report": published_report(session, run)}
+
+
+def planner(session: Session, run: m.Run, actor: str, permission: s.Permission) -> None:
+    stage = current(session, run.id, s.Role.PLANNER)
+    if stage is None or stage.assignee_id != actor:
+        raise HTTPException(403, "Not the Planner")
+    assigned(session, stage, actor, permission)
+    if stage.status != "accepted" or stage.deadline <= m.utc_now():
+        raise HTTPException(409, "Planner stage unavailable")
+
+
+def dependency(session: Session, run: m.Run, role: s.Role) -> m.Artifact | None:
+    if current(session, run.id, role) is not None:
+        raise HTTPException(409, "Stage already created")
+    if role == s.Role.RESEARCH:
+        return None
+    research = current(session, run.id, s.Role.RESEARCH)
+    artifact = artifact_for(session, research)
+    if research is None or research.status != "submitted" or artifact is None:
+        raise HTTPException(409, "Research submission required")
+    return artifact
+
+
+@router.get("/runs/{run_id}/discovery")
+def discover(run_id: s.Id, role: s.Role, request: Request, actor: AgentId) -> dict:
+    if role == s.Role.PLANNER:
+        raise HTTPException(422, "Unsupported child role")
+    with mutation(request, actor) as session:
+        run = find(session, m.Run, run_id)
+        planner(session, run, actor, s.Permission.DISCOVER)
+        dependency(session, run, role)
+        return decision_data(decide(session, run, role, settings(request), actor=actor))
+
+
+@router.post("/runs/{run_id}/delegate", status_code=201)
+def delegate(run_id: s.Id, body: s.Delegate, request: Request, actor: AgentId) -> dict:
+    with mutation(request, actor) as session:
+        run = find(session, m.Run, run_id)
+        planner(session, run, actor, s.Permission.DELEGATE)
+        role = s.Role(body.role)
+        artifact = dependency(session, run, role)
+        return stage_data(offer(session, run, role, settings(request), actor=actor,
+                                artifact_id=artifact.id if artifact else None))
+
+
+@router.get("/runs/{run_id}/decisions")
+def read_decisions(run_id: s.Id, request: Request, actor: Reader) -> list[dict]:
+    with database(request).transaction() as session:
+        member(session, find(session, m.Run, run_id), actor)
+        decisions = session.scalars(select(m.Decision).where(m.Decision.run_id == run_id)
+                                    .order_by(m.Decision.created_at, m.Decision.id))
+        return [decision_data(x) for x in decisions]
+
+
+@router.post("/stages/{stage_id}/accept")
+def accept(stage_id: s.Id, body: s.Accept, request: Request, actor: AgentId) -> dict:
+    with mutation(request, actor) as session:
+        stage = find(session, m.Stage, stage_id)
+        run = assigned(session, stage, actor, s.Permission.ACCEPT)
+        if stage.status != "offered" or stage.version != body.version or stage.offer_deadline <= m.utc_now():
+            raise HTTPException(409, "Offer unavailable")
+        stage.status = s.StageStatus.ACCEPTED
+        stage.version += 1
+        stage.deadline = m.utc_now() + timedelta(seconds=settings(request).execution_seconds)
+        event(session, run, s.EventType.STAGE, "STAGE_ACCEPTED", actor=actor, stage=stage)
+        return stage_data(stage)
+
+
+def actionable(stage: m.Stage) -> None:
+    if stage.status != "accepted" or stage.deadline <= m.utc_now():
+        raise HTTPException(409, "Stage unavailable")
+
+
+@router.post("/stages/{stage_id}/progress")
+def progress(stage_id: s.Id, body: s.Progress, request: Request, actor: AgentId) -> dict:
+    with mutation(request, actor) as session:
+        stage = find(session, m.Stage, stage_id)
+        run = assigned(session, stage, actor, s.Permission.SUBMIT)
+        actionable(stage)
+        expected = {"planner": "planning", "research": "extraction", "review": "verification"}
+        if body.step != expected[stage.role] or (stage.role == "review" and body.mode != "deterministic"):
+            raise HTTPException(422, "Unsupported step or mode")
+        attempts = session.scalars(select(m.Event).where(
+            m.Event.run_id == run.id, m.Event.target_id == stage.id, m.Event.kind == "stage"))
+        if not any(item.detail.get("code") == "STEP_EXECUTED" for item in attempts):
+            event(session, run, s.EventType.STAGE, "STEP_EXECUTED", actor=actor,
+                  stage=stage, step=body.step, mode=body.mode)
+        return {"recorded": True}
+
+
+def validated_inputs(session: Session, run: m.Run) -> tuple[m.Artifact, m.Artifact] | None:
+    research = artifact_for(session, current(session, run.id, s.Role.RESEARCH))
+    review = artifact_for(session, current(session, run.id, s.Role.REVIEW))
+    if research is None or review is None or any(
+        x.validation_status != "validated" or digest(x.structured_payload) != x.canonical_hash
+        for x in (research, review)
+    ):
+        return None
+    if (review.structured_payload["verdict"] != "accept"
+            or review.structured_payload["research_artifact_id"] != research.id
+            or review.structured_payload["artifact_sha256"] != research.canonical_hash):
+        return None
+    return research, review
+
+
+@router.get("/stages/{stage_id}/input")
+def stage_input(stage_id: s.Id, request: Request, actor: AgentId) -> dict:
+    with database(request).transaction() as session:
+        stage = find(session, m.Stage, stage_id)
+        run = assigned(session, stage, actor, s.Permission.READ_ASSIGNED)
+        actionable(stage)
+        result = {"case_id": run.case_id, "objective": "verified_capacity_factor"}
+        if stage.role in (s.Role.RESEARCH, s.Role.REVIEW):
+            result["sources"] = [x.model_dump() for x in case_for(request, run)]
+        if stage.role == s.Role.REVIEW:
+            result["research"] = artifact_data(find_artifact(session, stage.input_artifact_id))
+        if stage.role == s.Role.PLANNER:
+            inputs = validated_inputs(session, run)
+            if inputs:
+                result.update(research=artifact_data(inputs[0]), review=artifact_data(inputs[1]))
+        return result
+
+
+def find_artifact(session: Session, artifact_id: str | None) -> m.Artifact:
+    artifact = session.get(m.Artifact, artifact_id) if artifact_id else None
+    if artifact is None:
+        raise HTTPException(409, "Missing artifact")
+    return artifact
+
+
+def save_validation(session: Session, run: m.Run, stage: m.Stage, artifact: m.Artifact,
+                    checks: list[s.Check]) -> bool:
+    passed = all(x.passed for x in checks)
+    session.add(m.Validation(artifact_id=artifact.id, passed=passed,
+                             checks=[x.model_dump() for x in checks]))
+    artifact.validation_status = s.ValidationStatus.VALIDATED if passed else s.ValidationStatus.REJECTED
+    stage.status = s.StageStatus.VALIDATED if passed else s.StageStatus.REJECTED
+    stage.version += 1
+    event(session, run, s.EventType.VALIDATION, "VALIDATION_PASSED" if passed else "VALIDATION_FAILED",
+          stage=stage, artifact_id=artifact.id, failures=[x.reason for x in checks if not x.passed])
+    return passed
+
+
+@router.post("/stages/{stage_id}/submit", status_code=201)
+def submit(stage_id: s.Id, body: s.Submission, request: Request, actor: AgentId) -> dict:
+    with mutation(request, actor) as session:
+        stage = find(session, m.Stage, stage_id)
+        authorized(session, actor, permission=s.Permission.SUBMIT)
+        if stage.assignee_id == actor and session.get(m.Settlement, stage.id) is not None:
+            record(session, stage, s.EventType.SETTLEMENT, "DUPLICATE_SETTLEMENT_PREVENTED", actor)
+            session.commit()
+            raise HTTPException(409, "Stage already settled")
+        run = assigned(session, stage, actor, s.Permission.SUBMIT)
+        config = settings(request)
+        actionable(stage)
+        if stage.version != body.version:
+            raise HTTPException(409, "Stale stage version")
+        expected = {s.Role.RESEARCH: s.Research, s.Role.REVIEW: s.Review, s.Role.PLANNER: s.Summary}
+        if not isinstance(body.payload, expected[stage.role]):
+            raise HTTPException(422, "Incorrect artifact kind")
+        case = case_for(request, run)
+        payload = body.payload.model_dump()
+        if isinstance(body.payload, s.Review):
+            research = find_artifact(session, stage.input_artifact_id)
+            research_stage = find(session, m.Stage, research.stage_id)
+            if (research_stage.run_id != run.id or research_stage.role != s.Role.RESEARCH
+                    or research_stage.status != "submitted" or body.payload.research_artifact_id != research.id
+                    or body.payload.artifact_sha256 != research.canonical_hash):
+                raise HTTPException(409, "Research artifact mismatch")
+            root = current(session, run.id, s.Role.PLANNER)
+            author = session.get(m.Agent, research_stage.assignee_id)
+            coordinator = session.get(m.Agent, root.assignee_id) if root else None
+            reviewer = session.get(m.Agent, actor)
+            if author is None or coordinator is None or len({
+                author.owner_id, coordinator.owner_id, reviewer.owner_id,
+            }) != 3:
+                raise HTTPException(403, "Independent review required")
+        elif isinstance(body.payload, s.Summary):
+            inputs = validated_inputs(session, run)
+            if inputs is None:
+                raise HTTPException(409, "Validated research and review required")
+        artifact = m.Artifact(stage_id=stage.id, kind=stage.role, canonical_hash=digest(payload),
+                              structured_payload=payload, idempotency_key=body.idempotency_key)
+        session.add(artifact)
+        stage.status = s.StageStatus.SUBMITTED
+        stage.version += 1
+        session.flush()
+        event(session, run, s.EventType.SUBMISSION, "ARTIFACT_SUBMITTED", actor=actor, stage=stage,
+              artifact_id=artifact.id, sha256=artifact.canonical_hash)
+        if isinstance(body.payload, s.Review):
+            canonical = s.Research.model_validate(research.structured_payload)
+            checks = validate_research(case, canonical)
+            checks.append(s.Check(company_id="_", field="integrity",
+                                  passed=digest(research.structured_payload) == research.canonical_hash,
+                                  reason="OK" if digest(research.structured_payload) == research.canonical_hash
+                                  else "ARTIFACT_MISMATCH"))
+            valid_research = save_validation(session, run, research_stage, research, checks)
+            valid_review = save_validation(session, run, stage, artifact, validate_review(
+                case, canonical, body.payload, artifact_id=research.id, artifact_digest=research.canonical_hash))
+            settle(session, run, research_stage, config)
+            settle(session, run, stage, config)
+            event(session, run, s.EventType.VALIDATION, "REVIEW_COMPLETED", actor=actor, stage=stage,
+                  verdict=body.payload.verdict, research_passed=valid_research, review_passed=valid_review)
+            if not valid_research or not valid_review:
+                terminate(session, run, "RESEARCH_OR_REVIEW_FAILED", config)
+        elif isinstance(body.payload, s.Summary):
+            research, review = inputs
+            checks = validate_final(case, s.Research.model_validate(research.structured_payload), body.payload,
+                                    research_id=research.id, review_id=review.id)
+            passed = save_validation(session, run, stage, artifact, checks)
+            settle(session, run, stage, config)
+            if passed:
+                run.status = s.WorkflowStatus.COMPLETED
+                run.completed_at = m.utc_now()
+                event(session, run, s.EventType.RUN, "RUN_COMPLETED", actor=actor, stage=stage)
+            else:
+                terminate(session, run, "FINAL_VALIDATION_FAILED", config)
+        if stage.deadline <= m.utc_now():
+            raise HTTPException(409, "Execution deadline elapsed")
+        return {"id": artifact.id, "sha256": artifact.canonical_hash, "status": artifact.validation_status}
+
+
+def published_report(session: Session, run: m.Run) -> dict | None:
+    if run.status != "completed":
+        return None
+    inputs = validated_inputs(session, run)
+    final = artifact_for(session, current(session, run.id, s.Role.PLANNER))
+    if (inputs is None or final is None or final.validation_status != "validated"
+            or digest(final.structured_payload) != final.canonical_hash):
+        return None
+    return {"case_id": run.case_id, "rows": inputs[0].structured_payload["rows"],
+            "summary": final.structured_payload, "research_sha256": inputs[0].canonical_hash,
+            "validation": "passed"}
+
+
+@router.get("/events", dependencies=[Depends(operator)])
+def read_events(request: Request, after_id: int = Query(0, ge=0)) -> list[dict]:
+    with database(request).transaction() as session:
+        rows = session.scalars(select(m.Event).where(m.Event.id > after_id).order_by(m.Event.id).limit(200))
+        return [{"id": row.id, "kind": row.kind, "actor_id": row.actor_id, "actor_type": row.actor_type,
+                 "run_id": row.run_id, "target_id": row.target_id, "detail": row.detail,
+                 "created_at": utc(row.created_at)} for row in rows]

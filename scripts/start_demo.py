@@ -1,0 +1,287 @@
+import argparse
+import json
+import os
+import signal
+import socket
+import subprocess
+import sys
+import webbrowser
+from collections.abc import Iterator
+from contextlib import ExitStack, contextmanager
+from datetime import UTC, datetime
+from pathlib import Path
+from secrets import token_urlsafe
+from threading import Event, Thread
+from time import monotonic, sleep
+
+import httpx
+import uvicorn
+from pydantic import SecretStr
+from sqlalchemy.engine import make_url
+
+from sdk.crypto import fingerprint, load_key
+from server.app.config import Settings
+from server.app.web import require_dashboard_build
+
+from .init_demo import ROLES, provision
+
+
+def base_environment() -> dict[str, str]:
+    allowed = {"SYSTEMROOT", "WINDIR", "TEMP", "TMP", "PATH", "LANG"}
+    return {key: value for key, value in os.environ.items() if key.upper() in allowed}
+
+
+def server_process() -> None:
+    from server.app.main import create_app
+    from server.app.operator_session import LocalOperator
+
+    settings = Settings.from_env()
+    credentials = json.loads(sys.stdin.readline())
+    settings.operator_token = SecretStr(credentials["operator_token"])
+    settings.jwt_secret = SecretStr(credentials["jwt_secret"])
+    local = LocalOperator(f"http://{settings.host}:{settings.port}", credentials["launcher_key"],
+                          dashboard=settings.serve_dashboard)
+    with bind_port(settings.host, settings.port) as listener:
+        server = uvicorn.Server(uvicorn.Config(create_app(settings, local_operator=local),
+                                              host=settings.host, port=settings.port, proxy_headers=False))
+
+        def stop_on_eof() -> None:
+            sys.stdin.read()
+            server.should_exit = True
+
+        Thread(target=stop_on_eof, daemon=True).start()
+        server.run(sockets=[listener])
+
+
+def stop_children(children: list[subprocess.Popen[str]]) -> None:
+    for child in reversed(children):
+        if child.stdin and not child.stdin.closed:
+            child.stdin.close()
+        try:
+            child.wait(timeout=8)
+        except subprocess.TimeoutExpired:
+            child.terminate()
+            try:
+                child.wait(timeout=3)
+            except subprocess.TimeoutExpired:
+                child.kill()
+                child.wait()
+
+
+def copy_operator_token(token: str) -> None:
+    command = {"win32": "clip.exe", "darwin": "pbcopy"}.get(sys.platform)
+    if command is None:
+        raise RuntimeError("--copy-token supports Windows and macOS. Set OPERATOR_TOKEN before launch on Linux.")
+    subprocess.run([command], input=token.encode("ascii"), check=True, timeout=5, env=base_environment())
+
+
+@contextmanager
+def bind_port(host: str, port: int) -> Iterator[socket.socket]:
+    with socket.socket() as listener:
+        if sys.platform == "win32":
+            listener.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        else:
+            listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        try:
+            listener.bind((host, port))
+        except OSError as exc:
+            raise RuntimeError(
+                f"Cannot bind {host}:{port}. The port is already in use or unavailable. "
+                "If AgentTrust is running, return to its browser tab "
+                "or press Ctrl+C in its original terminal before rerunning. For another service, "
+                "leave it running and choose a free PORT (in PowerShell, set $env:PORT = '8001')."
+            ) from exc
+        yield listener
+
+
+def check_port(host: str, port: int) -> None:
+    with bind_port(host, port):
+        pass
+
+
+@contextmanager
+def launch_lock(path: Path) -> Iterator[None]:
+    # Leave the lock file in place so concurrent processes always lock the same file.
+    with path.open("a+b") as stream:
+        stream.seek(0)
+        try:
+            if sys.platform == "win32":
+                import msvcrt
+                msvcrt.locking(stream.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            raise RuntimeError("Another AgentTrust launcher is using this runtime or database. "
+                               "Stop it in its original terminal before restarting.") from exc
+        yield
+
+
+def start_demo(stop: Event | None = None, *, dashboard: bool = False, copy_token: bool = False) -> None:
+    host = os.getenv("HOST") or str(Settings.model_fields["host"].default)
+    port = int(os.getenv("PORT") or Settings.model_fields["port"].default)
+    if host != "127.0.0.1":
+        raise RuntimeError("Demo requires HOST=127.0.0.1")
+    if not 1 <= port <= 65535:
+        raise RuntimeError("PORT must be between 1 and 65535")
+    check_port(host, port)
+    settings = Settings.from_env()
+    settings.serve_dashboard = dashboard or settings.serve_dashboard
+    if settings.serve_dashboard:
+        require_dashboard_build()
+    if copy_token and sys.platform not in {"win32", "darwin"}:
+        raise RuntimeError("--copy-token supports Windows and macOS. Set OPERATOR_TOKEN before launch on Linux.")
+    settings.runtime_dir.mkdir(parents=True, exist_ok=True)
+    lock_paths = {(settings.runtime_dir / "runtime.launch.lock").resolve()}
+    database_path = make_url(settings.database_url).database if settings.database_url else str(settings.runtime_dir / "agenttrust.db")
+    if database_path and database_path != ":memory:":
+        lock_paths.add(Path(database_path).resolve().with_name(Path(database_path).name + ".launch.lock"))
+    with ExitStack() as locks:
+        for path in sorted(lock_paths):
+            locks.enter_context(launch_lock(path))
+        check_port(host, port)
+        run_demo(settings, stop if stop is not None else Event(), copy_token=copy_token)
+
+
+def run_demo(settings: Settings, stopping: Event, *, copy_token: bool) -> None:
+    url = f"http://{settings.host}:{settings.port}"
+    operator_token = settings.operator_token.get_secret_value()
+    launcher_key = token_urlsafe(32)
+    launcher_headers = {"X-AgentTrust-Launcher": launcher_key}
+    children: list[subprocess.Popen[str]] = []
+    browser_attempted = False
+    
+    # Keep agent environments independent of all application credentials.
+    agent_env = base_environment()
+    server_env = agent_env | {
+        name.upper(): str(getattr(settings, name))
+        for name in Settings.model_fields if name not in {"operator_token", "jwt_secret"}
+    }
+
+    def spawn(module: str, args: list[str], env: dict[str, str], data: dict) -> None:
+        child = subprocess.Popen([sys.executable, "-m", module, *args], env=env, text=True,
+                                 stdin=subprocess.PIPE)
+        children.append(child)
+        child.stdin.write(json.dumps(data) + "\n")
+        child.stdin.flush()
+
+    with httpx.Client(base_url=url, timeout=2, trust_env=False) as http:
+        try:
+            spawn("scripts.start_demo", ["--server"], server_env, {
+                "operator_token": operator_token,
+                "jwt_secret": settings.jwt_secret.get_secret_value(),
+                "launcher_key": launcher_key,
+            })
+            deadline = monotonic() + 20
+            while True:
+                if stopping.is_set():
+                    return
+                if children[0].poll() is not None:
+                    check_port(settings.host, settings.port)
+                    raise RuntimeError(f"Backend at {url} exited before readiness. Check the server output above.")
+                if monotonic() >= deadline:
+                    raise RuntimeError(f"Backend at {url} failed readiness. Check the server output above.")
+                try:
+                    if http.get("/operator/launcher-ready", headers=launcher_headers).is_success:
+                        break
+                except httpx.TransportError:
+                    pass
+                sleep(.2)
+            http.headers["Authorization"] = f"Bearer {operator_token}"
+            tickets = provision(http)
+            current = {row["name"]: row for row in http.get("/agents").raise_for_status().json()}
+            expected = {}
+            started = datetime.now(UTC)
+            for name, _, _ in ROLES:
+                module = name.lower()
+                directory = settings.runtime_dir / "agents" / module
+                if name in current and not (directory / "identity.key").is_file():
+                    raise RuntimeError(f"Missing existing identity key for {name}")
+                agent_id = fingerprint(load_key(directory).public_key().public_bytes_raw())
+                if name in current and current[name]["agent_id"] != agent_id:
+                    raise RuntimeError(f"Existing key for {name} does not match its profile")
+                expected[name] = agent_id
+                model_env = {key: os.environ[key] for key in ("LLM_ENDPOINT", "LLM_MODEL", "LLM_TOKEN")
+                             if key in os.environ and name != "Reviewer"}
+                spawn(f"agents.{module}", ["--url", url, "--directory", str(directory),
+                                          "--interval", str(settings.heartbeat_seconds), "--enrollment-stdin"],
+                      agent_env | model_env, tickets.pop(name, {}))
+            deadline = monotonic() + 20
+            paused_message = False
+
+            def connect_browser() -> None:
+                nonlocal browser_attempted
+                if browser_attempted or not settings.serve_dashboard or copy_token or stopping.is_set():
+                    return
+                if any(child.poll() is not None for child in children):
+                    raise RuntimeError("A demo process exited before browser sign-in")
+                browser_attempted = True
+                response = http.post("/operator/bootstrap/issue", headers=launcher_headers)
+                code = response.raise_for_status().json()["code"]
+                try:
+                    opened = webbrowser.open(f"{url}/#bootstrap={code}", new=2)
+                except (webbrowser.Error, OSError):
+                    opened = False
+                if not opened:
+                    print(f"Could not open the default browser at {url}. Configure a default browser and restart, "
+                          "or restart with --copy-token on Windows or macOS for recovery sign-in.", flush=True)
+
+            while True:
+                if stopping.is_set():
+                    return
+                if any(child.poll() is not None for child in children):
+                    raise RuntimeError("Agent failed readiness check")
+                snapshot = http.get("/admin/dashboard").raise_for_status().json()
+                directory = snapshot["agents"]
+                paused = snapshot["network"]["status"] == "stopped" or any(
+                    row["name"] in expected and row["status"] == "suspended" for row in directory)
+                if paused:
+                    deadline = monotonic() + 20
+                    started = datetime.now(UTC)
+                    if not paused_message:
+                        if copy_token:
+                            copy_operator_token(operator_token)
+                        print(f"Network is paused. Operator controls at {url if settings.serve_dashboard else url + '/docs'}."
+                              " Waiting for resume or restoration and fresh agent heartbeats.", flush=True)
+                        paused_message = True
+                    if all(any(row["name"] == name and row["agent_id"] == agent_id for row in directory)
+                           for name, agent_id in expected.items()):
+                        connect_browser()
+                elif monotonic() >= deadline:
+                    raise RuntimeError("Agent failed readiness check")
+                ready = [row for row in directory if expected.get(row["name"]) == row["agent_id"]
+                         and row["last_seen"] and datetime.fromisoformat(row["last_seen"]) >= started]
+                if not paused and len(ready) == len(expected):
+                    print("Agent heartbeats ready: " + ", ".join(sorted(row["name"] for row in ready)), flush=True)
+                    if copy_token:
+                        copy_operator_token(operator_token)
+                        print("Operator token copied. Paste it into the dashboard sign-in field.", flush=True)
+                    if settings.serve_dashboard:
+                        print(f"AgentTrust ready at {url} (dashboard, backend, and three agent heartbeats).", flush=True)
+                    connect_browser()
+                    break
+                sleep(.2)
+            while not stopping.wait(.25):
+                if any(child.poll() is not None for child in children):
+                    raise RuntimeError("A demo process exited")
+        except KeyboardInterrupt:
+            pass
+        finally:
+            stop_children(children)
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--server"]:
+        server_process()
+    else:
+        def interrupt(signum: int, frame: object) -> None:
+            raise KeyboardInterrupt
+        signal.signal(signal.SIGTERM, interrupt)
+        parser = argparse.ArgumentParser(description="Launch AgentTrust on loopback.")
+        parser.add_argument("--dashboard", action="store_true", help="Serve the built dashboard on the backend port")
+        parser.add_argument("--copy-token", action="store_true", help="Copy the operator token without printing it")
+        args = parser.parse_args()
+        try:
+            start_demo(dashboard=args.dashboard, copy_token=args.copy_token)
+        except (RuntimeError, ValueError, subprocess.SubprocessError, OSError, httpx.HTTPError) as exc:
+            parser.exit(1, f"AgentTrust startup failed: {exc}\n")

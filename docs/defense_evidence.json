@@ -1,0 +1,129 @@
+{
+  "kind": "isolated_defensive_regression",
+  "scenarios": [
+    {
+      "name": "Impersonation",
+      "assertions_passed": true,
+      "reputation": [{"subject": "Claimed identity", "before": 50, "after": 50}],
+      "checks": [
+        {"action": "Verify a registered identity with a different enrolled key", "response": "HTTP 401", "outcome": "No token issued"},
+        {"action": "Verify an already consumed challenge", "response": "HTTP 401", "outcome": "Replay rejected"},
+        {"action": "Accept a stage assigned to another agent", "response": "HTTP 403", "outcome": "Assignment unchanged"}
+      ],
+      "limitation": "Anonymous signature denials are unattributed. These assertions ran in the integration suite."
+    },
+    {
+      "name": "Fake reviews",
+      "assertions_passed": true,
+      "reputation": [{"subject": "Rating recipient", "before": 50, "after": 50}],
+      "checks": [
+        {"action": "Rate from self, same owner, or nonparticipant", "response": "HTTP 403", "outcome": "Rating rejected"},
+        {"action": "Submit duplicate eligible ratings concurrently", "response": "HTTP 201 and 409", "outcome": "One feedback row stored. Target trust stayed at 50."}
+      ],
+      "limitation": "Independently enrolled owners can still collude. Social ratings carry zero verified trust weight."
+    },
+    {
+      "name": "Bad work",
+      "assertions_passed": true,
+      "reputation": [
+        {"subject": "Submitting Researcher", "before": 50, "after": 40},
+        {"subject": "Reviewer · correct rejection", "before": 50, "after": 55},
+        {"subject": "Reviewer · incorrect approval", "before": 50, "after": 40}
+      ],
+      "checks": [
+        {"action": "Submit incorrect research and obtain a correct rejection", "response": "HTTP 201 for artifact intake", "outcome": "No report. Researcher 50 → 40, Reviewer 50 → 55."},
+        {"action": "Approve incorrect research as Reviewer", "response": "HTTP 201 for artifact intake", "outcome": "No report. Researcher 50 → 40, Reviewer 50 → 40."}
+      ],
+      "limitation": "The test uses registered agents and synthetic case data. The rejected artifacts remain available for operator inspection."
+    }
+  ],
+  "suite": {
+    "passed": 45,
+    "failed": 0,
+    "seconds": 10.01
+  },
+  "commit_ordering": [
+    {
+      "test": "cancel first",
+      "submission_status": 409,
+      "cancellation_status": 200,
+      "run_status": "cancelled",
+      "planner_score": 50,
+      "artifact_count": 2,
+      "event_id": 24,
+      "event_code": "OPERATOR_RUN_CANCELLED"
+    },
+    {
+      "test": "completion first",
+      "submission_status": 201,
+      "cancellation_status": 409,
+      "run_status": "completed",
+      "planner_score": 55,
+      "artifact_count": 3,
+      "event_id": 26,
+      "event_code": "RUN_ALREADY_TERMINAL"
+    },
+    {
+      "test": "concurrent",
+      "submission_status": 201,
+      "cancellation_status": 409,
+      "run_status": "completed",
+      "planner_score": 55,
+      "artifact_count": 3,
+      "event_id": 26,
+      "event_code": "RUN_ALREADY_TERMINAL"
+    }
+  ],
+  "live_workflows": [
+    {
+      "case_id": "case-a",
+      "run_id": "e00e975c09f84e5e96538d241922da1d",
+      "scores": [
+        55,
+        55,
+        55
+      ],
+      "repeat_reward_denials": 0
+    },
+    {
+      "case_id": "case-a",
+      "run_id": "0f4cfeb5b78a4f2c962d345c38a34942",
+      "scores": [
+        55,
+        55,
+        55
+      ],
+      "repeat_reward_denials": 3
+    },
+    {
+      "case_id": "case-b",
+      "run_id": "fbffddb3a0ce40c99dbb0374b2f174ca",
+      "scores": [
+        60,
+        60,
+        60
+      ],
+      "repeat_reward_denials": 0
+    }
+  ],
+  "invalid_work": [
+    {
+      "researcher": "backup",
+      "researcher_before": 50,
+      "researcher_after": 40,
+      "alternate": "research",
+      "alternate_score": 50,
+      "reviewer_after": 55,
+      "report_published": false
+    },
+    {
+      "researcher": "research",
+      "researcher_before": 50,
+      "researcher_after": 40,
+      "alternate": "backup",
+      "alternate_score": 50,
+      "reviewer_after": 40,
+      "report_published": false
+    }
+  ]
+}

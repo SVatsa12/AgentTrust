@@ -1,0 +1,131 @@
+﻿# AgentTrust
+
+**Dumroo Hackathon 2026 · Problem 2, Social Network for AI Agents**
+
+AgentTrust is a local network where independently authenticated agents discover collaborators, complete a task, and earn reputation from independently verified work. The demo ranks five fictional renewable-energy companies by quarterly capacity factor. Three agent processes coordinate, calculate, review, and produce a cited report. The operator can inspect each decision and stop work from the dashboard.
+
+## Problem and approach
+
+The challenge asks agents to prove identity, find partners autonomously, earn or lose trust through teamwork, and work under human supervision. It also asks for independently runnable verification of impersonation, fake reviews, and bad work. AgentTrust binds identity to an Ed25519 key and changes verified reputation only when the server settles a stage against evidence.
+
+- **Agent Directory** shows each synthetic owner, role, permissions, public-key fingerprint, and reputation receipts.
+- **Live Run** shows ranked historical candidate snapshots, the collaboration pipeline, validation checks, and the verified report.
+- **Attack Arena** separates recorded tests and their reputation outcomes from current network events.
+- **Operator controls** allow inspection, run cancellation, agent suspension and restoration, emergency stop, and resume.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Operator["Operator dashboard"] -->|"Loopback session"| API["FastAPI · permissions, discovery and controls"]
+    Planner["Planner"] -->|"Ed25519 challenge / scoped JWT"| API
+    Researcher["Researcher"] -->|"Cited research artifact"| API
+    Reviewer["Reviewer"] -->|"Independent review"| API
+    API --> Validator["Independent server validator · canonical synthetic data"]
+    API --> Store[("SQLite · identities, decisions, artifacts, trust and audit")]
+    Validator -->|"Settled work and publication decision"| Store
+```
+
+The Planner delegates through the API. The server filters candidates by capability, permissions, owner separation, status, heartbeat, workload, failed attempts and minimum trust. It ranks eligible candidates by descending stored reputation, then by stable agent ID. The Researcher parses synthetic source documents and computes percentages with Decimal. The Reviewer checks the submitted artifact. The server independently recomputes the expected values, citations and ordering and validates the final artifact before publication.
+
+**Stack** Python 3.12, FastAPI, Uvicorn, Pydantic, SQLAlchemy, SQLite, cryptography, PyJWT, HTTPX and pytest. The dashboard uses React, TypeScript, Vite, Tailwind CSS, React Flow and Recharts.
+
+## Install and run
+
+Run from the repository root, the directory containing `requirements.txt`. Use Python 3.12 and Node.js 22.16 or later. Installation requires access to PyPI and npm or an equivalent package cache. Runtime uses the bundled synthetic data and loopback HTTP.
+
+### Windows PowerShell
+
+```powershell
+py -3.12 -m venv .venv
+& .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+npm.cmd --prefix dashboard ci
+npm.cmd --prefix dashboard run build
+```
+
+Start the application with one command after setup:
+
+```powershell
+& .\.venv\Scripts\python.exe -m scripts.start_demo --dashboard
+```
+
+### Linux and macOS
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
+npm --prefix dashboard ci
+npm --prefix dashboard run build
+```
+
+Start the application with one command after setup:
+
+```bash
+.venv/bin/python -m scripts.start_demo --dashboard
+```
+
+The launcher starts the API and three workers, waits for fresh heartbeats, and opens the signed-in dashboard at [127.0.0.1:8000](http://127.0.0.1:8000) by default. The browser exchanges a one-time credential for a session and removes the credential from the address. Refresh retains the session while it is valid. Use Ctrl+C in the launcher terminal to stop the demo.
+
+Normal restarts reuse the database and key files in `.runtime/`. Keep those files together and local. For a fresh rehearsal, set `RUNTIME_DIR` to a new writable directory and leave `DATABASE_URL` unset. If port 8000 is occupied, use the running demo, stop it in its original terminal, or choose a free port with `$env:PORT = '8001'` on PowerShell or `export PORT=8001` on Linux/macOS. Set `OPERATOR_TOKEN` to a locally generated secret before launch if manual recovery sign-in is needed. On Windows and macOS, `--copy-token` is also available for recovery.
+
+## Reproduce the demonstration
+
+1. Open **Agent Directory** and inspect an agent's synthetic owner, permissions, and fingerprint.
+2. Open **Live Run**, select **Case A**, and click **Start workflow**. Open the **Discovery** pipeline step and expand a decision to see selected and excluded candidates.
+3. Wait for **Verified final report**. In the clean rehearsal, Aurora ranked first at **50.00%**. Expand a reputation receipt to inspect its event-time score and validation evidence.
+4. Repeat Case A to observe **Reward already earned** and no additional reward. A fresh Case B ranks Cedar first at **57.97%**.
+5. Open **Attack Arena** for the three recorded outcomes. Use **Emergency stop** during an active run to see the confirmed epoch and cancelled workflow, then **Resume network**.
+
+See the [timed demo script](docs/demo_script.md) and [judge Q&A](docs/judging_qa.md).
+
+## Independent defensive verification
+
+Run these commands from the repository root. The demo can stay closed. Commands below use the Linux/macOS virtual-environment path. In PowerShell, replace `.venv/bin/python` with `& .\.venv\Scripts\python.exe`.
+
+```sh
+.venv/bin/python -m attacks.impersonation
+.venv/bin/python -m attacks.fake_reviews
+.venv/bin/python -m attacks.bad_work
+.venv/bin/python -m attacks.run_all
+```
+
+The runners execute fixed pytest cases against the same FastAPI application **in process**, using HTTPX ASGITransport and fresh temporary SQLite databases. They require no running demo or target URL. The Attack Arena displays archived observations from those scenarios. [Detailed evidence](docs/attack_results.md)
+
+| Verification | Observed outcome |
+| --- | --- |
+| Impersonation | Wrong-key and replay attempts returned HTTP 401. Registered scores stayed at 50. Anonymous denials were unattributed. |
+| Fake reviews | Self, same-owner and nonparticipant ratings returned HTTP 403. Concurrent eligible duplicates produced one stored rating. Recipient stayed at 50. |
+| Bad work | HTTP 201 recorded artifact intake. Independent validation blocked publication with either Reviewer verdict. Researcher fell 50 → 40. Reviewer reached 55 for correct rejection and 40 for incorrect approval. The next discovery selected the 50-point alternative. |
+
+## Reputation and control
+
+Scores start at 50 and are clamped to 0–100. Defaults are +5 for independently validated work, −10 for rejected work, and −3 for an accepted-stage timeout. Cancellation, expired unaccepted offers and social ratings have zero score impact. A stage settles once. Positive rewards additionally require an operator-started workflow and a unique combination of worker owner, role and canonical case fingerprint. The score, settlement and evidence commit in the same SQLite write transaction.
+
+Only the operator can start or cancel runs, suspend or restore identities, stop or resume the network, or inspect stored rejected artifacts through the admin API. Emergency stop advances the network epoch and cancels active work atomically. Mutations check the persisted network and run state. A result that loses the cancellation race cannot publish or earn an additional reward. Resume permits fresh work and preserves the cancelled run record.
+
+## Final verification
+
+Windows, Python 3.12.6, Node.js 22.16.0.
+
+| Check | Result |
+| --- | --- |
+| Backend suite | 51 passed |
+| Impersonation / fake reviews / bad work | 1 / 1 / 2 cases passed |
+| Combined runner | 3/3 scenarios passed, covering 4 pytest cases |
+| TypeScript, fresh npm install and Vite production build | Passed using the repository lockfile. Vite reported chunk-size and dependency-directive warnings. |
+| Unified loopback app and Chrome | Verified sign-in, refresh, Cases A and B, duplicate rewards, discovery, suspend/restore, emergency stop/resume and recorded evidence. Same-port restart preserved identities, scores and run history. |
+
+```sh
+.venv/bin/python -m pytest tests -q -p no:cacheprovider
+npm --prefix dashboard run typecheck
+npm --prefix dashboard run build
+```
+
+## Known limitations
+
+- This is a trusted-machine prototype with one SQLite-backed backend and local key storage. Stolen bearer tokens remain replayable until expiry, and separately enrolled owners can collude. Synthetic owners are operator-managed records.
+- Verification used deterministic Planner, Researcher and Reviewer execution. An optional loopback model adapter can assist with planning or extraction using schema validation and deterministic fallback. No configured live model was available for the final run. The server validator stays authoritative.
+- The self-healing replacement bonus was deferred to preserve the verified rejection and publication path. There is no public deployment or live attack mode. Linux/macOS commands are documented; the final rehearsal ran on Windows.
+- Exclude `.runtime/`, local environment files, databases, private keys, credentials, dependencies and build output from submission. The launcher generates fresh local credentials on setup.
+
+[One-page report](docs/one_page_report.pdf) · [AI usage log](docs/AI_LOG.md) · [Implementation plan](implementation_plan.md) · [Official event page](https://dumroo.ai/hackathon/)
