@@ -285,8 +285,9 @@ def run_demo(settings: Settings, stopping: Event, *, copy_token: bool,
                     launch_workers(pending)
                     pending = ()
                     deadline = monotonic() + 20
-                paused = stopped or any(
-                    row["name"] in expected and row["status"] == "suspended" for row in directory)
+                suspended = {row["name"] for row in directory
+                             if expected.get(row["name"]) == row["agent_id"] and row["status"] == "suspended"}
+                paused = stopped
                 if paused:
                     deadline = monotonic() + 20
                     started = datetime.now(UTC)
@@ -299,15 +300,15 @@ def run_demo(settings: Settings, stopping: Event, *, copy_token: bool,
                     connect_browser()
                 elif monotonic() >= deadline:
                     raise RuntimeError("Agent failed readiness check")
-                ready = [row for row in directory if expected.get(row["name"]) == row["agent_id"]
+                ready = [row for row in directory if expected.get(row["name"]) == row["agent_id"] and row["name"] not in suspended
                          and row["last_seen"] and datetime.fromisoformat(row["last_seen"]) >= started]
-                if not paused and len(ready) == len(expected):
+                if not paused and len(ready) + len(suspended) == len(expected):
                     print("Agent heartbeats ready: " + ", ".join(sorted(row["name"] for row in ready)), flush=True)
                     if copy_token:
                         copy_operator_token(operator_token)
                         print("Operator token copied. Paste it into the dashboard sign-in field.", flush=True)
                     if settings.serve_dashboard:
-                        print(f"AgentTrust ready at {url} (dashboard, backend, and {len(expected)} agent heartbeats).", flush=True)
+                        print(f"AgentTrust ready at {url} ({len(ready)} agent heartbeats, {len(suspended)} suspended).", flush=True)
                     connect_browser()
                     break
                 sleep(.2)

@@ -5,7 +5,7 @@ import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Too
 import type { Agent, Api, Artifact, Decision, Event, History, Rating, Receipt, Report, Run, Snapshot } from './api'
 import { useResource } from './hooks'
 import { ActivityList, AgentIdentity, Empty, Identicon, Panel, RunRows, Status, Topology, cut, nameFor, roleName, severity, when, words, type Confirmation } from './components'
-import { Pipeline, ValidationGate } from './verification'
+import { Pipeline, RecoveryTimeline, ValidationGate } from './verification'
 
 type Common = { data: Snapshot; events: Event[]; client: Api; stale: boolean; refresh: () => void; confirm: (item: Confirmation) => void }
 const noRun = (runs: Run[]) => runs.find(run => run.status === 'running') ?? runs.find(run => run.stages.some(stage => stage.requester_id))
@@ -100,7 +100,15 @@ export function AgentNetwork({ data, client, stale, confirm, selected, setSelect
           {agent.status === 'active' ? 'Suspend agent' : 'Restore agent'}</button>
         {resource.error && <p role="alert" className="error-text">{resource.error}</p>}
         <div><h4>Verified work history</h4>
+          <p className="quiet">{agent.validated_work} verified · {agent.rejected_work} rejected · {agent.reward_eligible_work} reward-eligible</p>
           {resource.value && <><TrustChart history={resource.value[0]} /><ReputationReceipts receipts={resource.value[2]} agents={data.agents} /></>}</div>
+        <div><h4>Recent assignments</h4>
+          <ul className="clean-list">{data.runs.flatMap(workflow => workflow.stages
+            .filter(stage => stage.assignee_id === agent.agent_id)
+            .map(stage => <li key={stage.id}><strong>{words(workflow.case_id)} · {roleName(stage.role)} attempt {stage.attempt}</strong>
+              <small>Workflow {cut(workflow.id)} · Assignment {cut(stage.id)}</small>
+              <Status value={stage.status} /></li>)).slice(0, 8)}</ul>
+        </div>
         <div><h4>Social feedback</h4><p className="quiet">Peer feedback has zero impact on verified reputation.</p><Feedback ratings={resource.value?.[1] ?? null} agents={data.agents} /></div>
       </div> : <Empty icon="network" title="Select a registered agent" />}
     </Panel>
@@ -231,6 +239,7 @@ export function Workflows({ data, events, client, stale, refresh, confirm, selec
     {!run && selected && <p className="quiet" role="status">Waiting for the selected run’s snapshot.</p>}
     <Pipeline key={runId} run={run} detail={confirmed} agents={data.agents} artifacts={result?.[2] ?? []}
       events={events} decisions={result?.[1] ?? []} discovery={<Decisions decisions={result?.[1] ?? []} agents={data.agents} />} />
+    {confirmed && result && <RecoveryTimeline detail={confirmed} agents={data.agents} decisions={result[1]} />}
     <ValidationGate run={run} detail={confirmed} agents={data.agents} events={events} artifacts={result?.[2] ?? []} />
       {detail.error && <p className="error-text" role="alert">{detail.error}</p>}
       {report && <VerifiedReport report={report} artifacts={result?.[2] ?? []} />}
@@ -308,7 +317,15 @@ export function SecurityCenter({ data, events, client }: Common) {
           <div className="lane-footer"><p>{scenario?.limitation ?? evidence.error ?? 'Awaiting archived evidence.'}</p><code>python -m attacks.{commands[index]}</code></div>
         </section>
       })}
-  </div>{evidence.value?.controls?.length ? <Panel title="Recorded human-control verification" label="Separate isolated cancellation fixtures. Event IDs are local to each fixture.">
+  </div>{evidence.value?.recovery?.length ? <Panel title="Recorded autonomous recovery verification" label="Independent worker processes on an isolated loopback runtime with temporary identities and SQLite.">
+    <div className="panel-body">{evidence.value.recovery.map(item => <section className="recorded-case" key={item.workflow_id}>
+      <h3>{item.label}</h3>
+      <p>Workflow <code>{item.workflow_id}</code> · <Status value={item.outcome} label={item.published ? 'Recovered and verified' : undefined} /></p>
+      <p>Original assignment <code>{item.first_assignment}</code></p>
+      <p>Replacement assignment <code>{item.replacement_assignment}</code> · Selection event #{item.discovery_event_id}</p>
+      {item.stale_status !== null && <p>Authenticated late submission · HTTP {item.stale_status}</p>}
+    </section>)}</div>
+  </Panel> : null}{evidence.value?.controls?.length ? <Panel title="Recorded human-control verification" label="Separate isolated cancellation fixtures. Event IDs are local to each fixture.">
     <div className="panel-body split-grid">{evidence.value.controls.map(record => <section className="recorded-case" key={record.label}>
       <h3>{record.label}</h3>
       <p>Event #{record.event_id}{record.cancellation_event_id !== undefined && <> · Workflow cancellation event #{record.cancellation_event_id}</>}</p>

@@ -78,6 +78,20 @@ In Live Run, expand a Researcher or Reviewer assignment to see all eligible cand
 
 Use `--topology path/to/topology.json` to configure more workers. See [topology format and competitive verification](docs/P0B.md).
 
+## Autonomous recovery
+
+Opt in with `RECOVERY_ENABLED=true`. The server can replace an unavailable or independently rejected Researcher or Reviewer in the same workflow. Replacement uses the existing candidate ranking. A fresh review is required for a replacement research artifact. Cancel, stop and suspension remain authoritative.
+
+```powershell
+$env:RECOVERY_ENABLED = 'true'
+$env:LLM_MODE = 'deterministic'
+& .\.venv\Scripts\python.exe -m scripts.start_demo --dashboard --topology competitive
+```
+
+For real local inference, set `$env:LLM_MODE = 'ollama'` and `$env:LLM_MODEL = 'qwen3:4b'` before launch. Use `--topology basic` for the original three workers. With no eligible replacement, recovery terminates safely. The original default is still recovery off.
+
+Recovery uses two replacement triggers per role, three across the workflow, and a 180-second recovery window by default. A fresh review of a replacement research artifact is part of that research recovery. Controls and original assignments remain visible in Live Run. Run `python -m attacks.recovery` with the project virtual environment to exercise isolated six-worker scenarios. The [P1 recovery guide](docs/P1.md) includes exact commands, configuration, evidence, and timing.
+
 ## Reproduce the demonstration
 
 1. Open **Agent Directory** and inspect an agent's synthetic owner, permissions, and fingerprint.

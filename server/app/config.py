@@ -25,6 +25,12 @@ class Settings(BaseModel):
     auth_per_minute: int = Field(120, gt=0)
     operator_token: SecretStr = Field(default_factory=lambda: SecretStr(secrets.token_urlsafe(48)), min_length=32)
     heartbeat_seconds: float = Field(1, gt=0, le=5)
+    recovery_enabled: bool = False
+    recovery_heartbeat_seconds: float = Field(6, ge=1, le=60)
+    recovery_research_limit: int = Field(2, ge=0, le=5)
+    recovery_review_limit: int = Field(2, ge=0, le=5)
+    recovery_total_limit: int = Field(3, ge=0, le=10)
+    recovery_seconds: int = Field(180, ge=1, le=900)
     default_trust: int = Field(50, ge=0, le=100)
     min_discovery_trust: int = Field(30, ge=0, le=100)
     reward: int = Field(5, ge=0)

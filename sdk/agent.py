@@ -11,7 +11,7 @@ from typing import Any
 
 import httpx
 
-from .client import APIError, AgentClient, InferenceCancelled
+from .client import APIError, AgentClient, InferenceCancelled, StageExecutionFailed
 from .crypto import load_key
 
 Handler = Callable[[AgentClient, dict[str, Any]], dict[str, Any] | None]
@@ -37,13 +37,20 @@ class Agent:
             logging.info("%s accepted %s stage %s", self.name, stage["role"], stage["id"])
         try:
             payload = self.handler(self.client, stage)
-        except InferenceCancelled:
-            return
-        if payload is not None and not self.stopping.is_set():
-            if self.client.stage_current(stage):
+            if payload is not None and not self.stopping.is_set() and self.client.stage_current(stage):
                 self.client.heartbeat()
                 self.client.submit(stage, payload)
                 logging.info("%s submitted artifact for stage %s", self.name, stage["id"])
+        except InferenceCancelled:
+            return
+        except StageExecutionFailed as exc:
+            self.client.fail_stage(stage, str(exc), **exc.evidence)
+        except ValueError:
+            self.client.fail_stage(stage, "AGENT_EXECUTION_FAILURE")
+        except APIError as exc:
+            if exc.status != 422:
+                raise
+            self.client.fail_stage(stage, "MALFORMED_OUTPUT")
 
     def stop(self, signum: int, frame: FrameType | None) -> None:
         self.stopping.set()

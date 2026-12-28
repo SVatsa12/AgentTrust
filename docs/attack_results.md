@@ -49,6 +49,17 @@ Already validated research and review were preserved at 55 in each case. The con
 
 The latest isolated rerun reproduced cancellation-first event #24 with workflow status **cancelled**, workflow epoch **0**, and HTTP **409** for the subsequent final submission. A separate emergency-stop fixture recorded stop event #9 and workflow cancellation event #8. The workflow was in epoch **0** when stop advanced the network to epoch **1**. These IDs belong to their fixture databases. The late-submission result is the observed HTTP response associated with the cancellation scenario.
 
+## Autonomous recovery verification
+
+The three original defensive runners remain independently reproducible. The separate recovery runner launches six real worker processes on loopback with temporary SQLite state and independently generated identities. It exercises process exits, timeouts, independently rejected research and reviews, bounded exhaustion, operator controls and an authenticated late result for an old assignment.
+
+```powershell
+& .\.venv\Scripts\python.exe -m attacks.recovery
+& .\.venv\Scripts\python.exe -m attacks.recovery --mode ollama --scenario research_exit --scenario review_exit --scenario incorrect_research --scenario stop
+```
+
+The recovery panel shows recorded runner evidence separate from the active network's events. See the [observed workflow IDs, discovery snapshots, and timings](p1_recovery_results.json) and [P1 verification report](P1.md).
+
 Bad-work Scenario A recorded correct Reviewer rejection, with Researcher **50 → 40** and Reviewer **50 → 55**. Scenario B recorded incorrect Reviewer approval, with Researcher **50 → 40** and Reviewer **50 → 40**. Both received HTTP 201 at artifact intake and ended with publication blocked. Each scenario used its own isolated baseline.
 
 ## Reproduce

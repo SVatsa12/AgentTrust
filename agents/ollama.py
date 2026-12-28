@@ -10,7 +10,7 @@ from urllib.parse import urlsplit
 import httpx
 from pydantic import BaseModel, ValidationError
 
-from sdk.client import AgentClient, InferenceCancelled
+from sdk.client import AgentClient, InferenceCancelled, StageExecutionFailed
 from server.app.schemas import InferenceAttempt
 
 Output = TypeVar("Output", bound=BaseModel)
@@ -26,7 +26,8 @@ class OutputLimit(ValueError):
 
 
 class Ollama:
-    def __init__(self, url: str, model: str, timeout: float, *, transport: httpx.AsyncBaseTransport | None = None):
+    def __init__(self, url: str, model: str, timeout: float, *, transport: httpx.AsyncBaseTransport | None = None,
+                 fallback: bool = True):
         parsed = urlsplit(url)
         if (parsed.scheme != "http" or parsed.hostname not in {"127.0.0.1", "::1"}
                 or parsed.path != "/api/chat" or parsed.username is not None
@@ -35,6 +36,7 @@ class Ollama:
         if parsed.port is None or not 1 <= parsed.port <= 65535 or model not in MODELS or not 1 <= timeout <= 180:
             raise ValueError("Set a supported Qwen model, a valid port and an inference budget of 1–180 seconds")
         self.url, self.model, self.timeout, self.transport = url, model, timeout, transport
+        self.fallback = fallback
 
     async def chat(self, client: httpx.AsyncClient, payload: dict) -> tuple[str, int | None]:
         pieces = []
@@ -126,8 +128,11 @@ def configured_ollama(environment: Mapping[str, str] | None = None) -> Ollama | 
         raise ValueError("LLM_MODE must be deterministic or ollama")
     if mode != "ollama":
         return None
+    fallback = env.get("LLM_FALLBACK", "true").lower()
+    if fallback not in {"true", "false"}:
+        raise ValueError("LLM_FALLBACK must be true or false")
     return Ollama(env.get("LLM_OLLAMA_URL") or DEFAULT_URL, env.get("LLM_MODEL") or DEFAULT_MODEL,
-                  float(env.get("LLM_TIMEOUT_SECONDS") or "45"))
+                  float(env.get("LLM_TIMEOUT_SECONDS") or "45"), fallback=fallback == "true")
 
 
 async def while_current(client: AgentClient, stage: dict, inference: Coroutine[Any, Any, Result]) -> Result:
@@ -161,4 +166,8 @@ def infer_stage(client: AgentClient, stage: dict, ollama: Ollama, step: str, sch
     value, attempts = asyncio.run(while_current(client, stage, ollama.infer(schema, instruction, data, admissible)))
     if client.stopping.is_set() or not client.stage_current(stage):
         raise InferenceCancelled()
-    return value, {"model": ollama.model, "attempts": [item.model_dump(exclude_none=True) for item in attempts]}
+    evidence = {"model": ollama.model, "attempts": [item.model_dump(exclude_none=True) for item in attempts]}
+    if value is None and not ollama.fallback:
+        infrastructure = any(item.outcome in {"unavailable", "http_error", "timeout"} for item in attempts)
+        raise StageExecutionFailed("MODEL_INFRASTRUCTURE_FAILURE" if infrastructure else "MODEL_OUTPUT_FAILURE", evidence)
+    return value, evidence

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { ArrowRight, Check, ChevronDown, CircleMinus, Clock3, FileCheck2, Fingerprint, GitBranch, Search, ShieldCheck, ShieldX, X } from 'lucide-react'
 import type { Agent, Artifact, Decision, Event, Run, RunDetail } from './api'
-import { AgentIdentity, Status, cut, nameFor, when, words } from './components'
+import { AgentIdentity, Panel, Status, cut, nameFor, roleName, when, words } from './components'
 
 const groups = [
   { label: 'Company completeness', role: 'research', fields: ['case_id', 'presence', 'duplicates', 'known'] },
@@ -14,9 +14,13 @@ const groups = [
   { label: 'Final report validation', role: 'planner', fields: ['references', 'canonical', 'summary'] },
 ] as const
 
+function latestStage(run: Run | undefined, role: Run['stages'][number]['role']) {
+  return run?.stages.filter(stage => stage.role === role).sort((a, b) => b.attempt - a.attempt)[0]
+}
+
 function gateState(run: Run, detail: RunDetail | undefined) {
   if (run.status === 'cancelled') return 'cancelled'
-  if (detail?.validations.some(item => !item.passed) || run.stages.some(stage => stage.status === 'rejected')) return 'blocked'
+  if ((['planner', 'research', 'review'] as const).some(role => latestStage(run, role)?.status === 'rejected')) return 'blocked'
   if (run.status === 'completed' && detail?.report) return 'verified'
   if (run.status === 'failed') return 'closed'
   return 'pending'
@@ -30,8 +34,8 @@ export function ValidationGate({ run, detail, agents, events, artifacts }: {
   const heading = { verified: 'Evidence verified', blocked: 'Publication blocked', cancelled: 'Run cancelled',
     closed: 'Run closed', pending: 'Awaiting verification' }[state]
   const groupChecks = groups.map(group => {
-    const stageIds = run?.stages.filter(stage => stage.role === group.role).map(stage => stage.id) ?? []
-    const validation = detail?.validations.filter(item => stageIds.includes(item.stage_id)).at(-1)
+    const stage = latestStage(run, group.role)
+    const validation = detail?.validations.find(item => item.stage_id === stage?.id)
     const matches = validation?.checks.filter(check => (group.fields as readonly string[]).includes(check.field)) ?? []
     const complete = group.fields.every(field => matches.some(check => check.field === field))
     const active = run?.status === 'running' || run?.status === 'created'
@@ -43,7 +47,7 @@ export function ValidationGate({ run, detail, agents, events, artifacts }: {
   const stage = run?.stages.find(item => item.id === rejected?.stage_id)
   const penalty = [...events].reverse().find(event => event.run_id === run?.id && event.target_id === stage?.id && event.detail.code === 'TRUST_DECREASED')
   const change = penalty?.detail
-  const review = artifacts.filter(artifact => artifact.role === 'review').at(-1)
+  const review = artifacts.find(artifact => artifact.stage_id === latestStage(run, 'review')?.id)
   const verdict = review?.payload.verdict
   return <section className={`validation-gate ${state}`} aria-labelledby="validation-heading">
     <div className="gate-heading"><div className="gate-icon">{blocked ? <ShieldX size={29} /> : <ShieldCheck size={29} />}</div>
@@ -90,7 +94,7 @@ export function Pipeline({ run, detail, agents, artifacts, events, decisions, di
     return agent ? <AgentIdentity agent={agent} /> : id ? cut(id) : 'Awaiting assignment'
   }
   const make = (title: string, role: Run['stages'][number]['role'], icon: typeof GitBranch, kind?: string): Step => {
-    const stage = run?.stages.filter(item => item.role === role).at(-1)
+    const stage = latestStage(run, role)
     const artifact = kind === 'STAGE_ACCEPTED' ? undefined : artifacts.find(item => item.stage_id === stage?.id)
     const entry = [...observed].reverse().find(event => event.target_id === stage?.id && (kind
       ? event.detail.code === kind
@@ -104,7 +108,7 @@ export function Pipeline({ run, detail, agents, artifacts, events, decisions, di
     const focus = plan && typeof plan === 'object' && 'focus_company_id' in plan ? plan.focus_company_id : undefined
     return { title, status: stage?.status ?? 'pending', owner: identity(stage?.assignee_id),
       stamp: entry?.created_at, reference: artifact ? `Artifact ${cut(artifact.id)}` : stage ? `Stage ${cut(stage.id)}` : undefined, icon,
-      body: stage ? <><strong>{title}</strong><span>{nameFor(agents, stage.assignee_id)} · {words(stage.status)}</span>
+      body: stage ? <><strong>{title}</strong><span>{nameFor(agents, stage.assignee_id)} · Attempt {stage.attempt} · {words(stage.status)}</span>
         {(mode === 'deterministic' || mode === 'llm') && <span>Recorded execution mode: {mode === 'llm' ? 'Local LLM' : configuredModel ? 'Deterministic fallback' : 'Deterministic'}</span>}
         {typeof configuredModel === 'string' && <span>Ollama model: {configuredModel}</span>}
         {typeof focus === 'string' && <span>Plan review priority: {words(focus)}</span>}
@@ -144,4 +148,46 @@ export function Pipeline({ run, detail, agents, artifacts, events, decisions, di
     </button></li>)}</ol>
     {selected !== null && <div className="pipeline-inspector">{steps[selected].body}</div>}
   </section>
+}
+
+export function RecoveryTimeline({ detail, agents, decisions }: { detail: RunDetail; agents: Agent[]; decisions: Decision[] }) {
+  if (!detail.recovery.length) return null
+  const last = detail.recovery.at(-1)!
+  const code = String(last.detail.code)
+  const status = code === 'RECOVERY_VERIFIED' ? 'Recovered and verified'
+    : detail.status === 'cancelled' ? (detail.reason === 'NETWORK_STOPPED' ? 'Emergency stopped' : 'Cancelled')
+    : detail.status === 'failed' ? words(detail.reason ?? 'Recovery failed')
+    : code === 'RECOVERY_STARTED' ? 'Recovering' : 'Reassigned'
+  return <Panel title="Recovery history" label={`Workflow ${cut(detail.id)} · ${status}`}>
+    <div className="disclosure-list">{detail.recovery.map(entry => {
+      const evidence = entry.detail
+      const assignment = detail.stages.find(stage => stage.id === entry.target_id)
+      const decision = decisions.find(item => item.id === evidence.decision_id)
+      const failed = typeof evidence.replaces_assignment_id === 'string'
+        ? detail.stages.find(stage => stage.id === evidence.replaces_assignment_id) : undefined
+      return <details key={entry.id}><summary>
+        <div><strong>{words(String(evidence.code))} · Event #{entry.id}</strong>
+          <small>{assignment ? `${roleName(assignment.role)} · Attempt ${assignment.attempt} · ${nameFor(agents, assignment.assignee_id)} · ${words(assignment.status)}` : status}
+            {' · '}{when(entry.created_at)}</small>
+          {typeof evidence.reason === 'string' && <small>{words(evidence.reason)}</small>}
+        </div><ChevronDown size={16} />
+      </summary>
+        <div className="panel-body stack">
+          {failed && <p>Replaces {nameFor(agents, failed.assignee_id)} · Attempt {failed.attempt} · <code>{failed.id}</code></p>}
+          {assignment && <p>Assignment <code>{assignment.id}</code></p>}
+          {typeof evidence.remaining_total === 'number' && <p>Recovery #{String(evidence.recovery_number)} · {evidence.remaining_total} workflow replacements remaining</p>}
+          {decision && <div className="table-scroll"><table>
+            <caption>Rediscovery decision {decision.id}</caption>
+            <thead><tr><th>Agent</th><th>Recorded trust</th><th>Selection outcome</th></tr></thead>
+            <tbody>{decision.candidates.map(candidate => <tr key={candidate.agent_id}>
+              <td>{nameFor(agents, candidate.agent_id)}</td><td>{candidate.trust_score}</td>
+              <td>{candidate.agent_id === decision.chosen_id ? 'Selected replacement'
+                : candidate.eligible ? 'Eligible alternative' : candidate.reasons.map(words).join(' · ')}</td>
+            </tr>)}</tbody>
+          </table></div>}
+          <pre>{JSON.stringify(evidence, null, 2)}</pre>
+        </div>
+      </details>
+    })}</div>
+  </Panel>
 }

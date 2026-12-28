@@ -8,7 +8,7 @@ import pytest
 
 from agents.ollama import DEFAULT_URL, MAX_RESPONSE_BYTES, Ollama, while_current
 from agents.reviewer import Assessment, review
-from sdk.client import InferenceCancelled
+from sdk.client import InferenceCancelled, StageExecutionFailed
 from server.app.schemas import Research, Review, WorkflowPlan
 from server.app.validator import digest, load_cases, validate_research, validate_review
 from server.app.schemas import Role
@@ -89,6 +89,30 @@ def test_native_control_interrupts_stream() -> None:
     with pytest.raises(InferenceCancelled):
         asyncio.run(execute())
     assert closed.is_set()
+
+
+def test_unavailable_model_with_fallback_disabled_is_classified() -> None:
+    from agents.ollama import infer_stage
+
+    class Agent:
+        stopping = Event()
+
+        def stage_current(self, stage):
+            return True
+
+        def heartbeat(self):
+            pass
+
+        def progress(self, *args, **kwargs):
+            assert kwargs["phase"] == "started"
+
+    def unavailable(request):
+        raise httpx.ConnectError("isolated refused connection", request=request)
+
+    adapter = Ollama(DEFAULT_URL, "qwen3:4b", 2, transport=httpx.MockTransport(unavailable), fallback=False)
+    with pytest.raises(StageExecutionFailed, match="MODEL_INFRASTRUCTURE_FAILURE") as failed:
+        infer_stage(Agent(), {"id": "stage"}, adapter, "verification", Assessment, "Verify", {}, lambda _: True)
+    assert [attempt["outcome"] for attempt in failed.value.evidence["attempts"]] == ["unavailable"]
 
 
 def test_model_approval_is_submitted_but_cannot_validate_bad_research(monkeypatch: pytest.MonkeyPatch) -> None:

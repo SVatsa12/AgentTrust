@@ -1,0 +1,3139 @@
+{
+  "deterministic": [
+    {
+      "scenario": "research_exit",
+      "mode": "deterministic",
+      "run_id": "53b03d33c5c5441cb219bd20efdcb818",
+      "result": "completed",
+      "reason": null,
+      "published": true,
+      "stale_status": 409,
+      "stale_while_running": true,
+      "fault": {
+        "stage_id": "598d10443c5245419c29b2c364274f58",
+        "agent_id": "2f257e5695c3a4fd69a314c1d07c8b6ee02befc27648c24c08e6cc13701f7e8a",
+        "observed_at": "2026-12-28T06:50:07.985029+00:00"
+      },
+      "recovery": [
+        {
+          "id": 25,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "53b03d33c5c5441cb219bd20efdcb818",
+          "target_id": "598d10443c5245419c29b2c364274f58",
+          "detail": {
+            "code": "RECOVERY_STARTED",
+            "role": "research",
+            "reason": "HEARTBEAT_EXPIRED",
+            "assignment_id": "598d10443c5245419c29b2c364274f58",
+            "agent_id": "2f257e5695c3a4fd69a314c1d07c8b6ee02befc27648c24c08e6cc13701f7e8a",
+            "status": "expired",
+            "attempt": 1,
+            "detected_at": "2026-12-28T06:50:11.090831+00:00",
+            "trust_event_id": null,
+            "evidence": {
+              "last_seen": "2026-12-28T06:50:07.971392+00:00",
+              "assignment_deadline": "2026-12-28T06:51:42.982006+00:00"
+            },
+            "workflow_epoch": 0,
+            "deadline": "2026-12-28T06:51:41.097926",
+            "recovery_number": 1,
+            "remaining_total": 2,
+            "remaining_role": 1
+          },
+          "created_at": "2026-12-28T06:50:11.099076Z"
+        },
+        {
+          "id": 29,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "53b03d33c5c5441cb219bd20efdcb818",
+          "target_id": "5b45601604dc4edabe4a488ceb1e2d93",
+          "detail": {
+            "code": "RECOVERY_REASSIGNED",
+            "decision_id": "383b4e1820a940e0bdf26ce6aaae285f",
+            "role": "research",
+            "attempt": 2,
+            "agent_id": "a758d34a2c0c047eaa285f199e743f1d30838578328b97594175b7abaa2eb77d",
+            "input_artifact_id": null,
+            "replaces_assignment_id": "598d10443c5245419c29b2c364274f58"
+          },
+          "created_at": "2026-12-28T06:50:11.102394Z"
+        },
+        {
+          "id": 43,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "53b03d33c5c5441cb219bd20efdcb818",
+          "target_id": "5b45601604dc4edabe4a488ceb1e2d93",
+          "detail": {
+            "code": "RECOVERY_ATTEMPT_RESULT",
+            "role": "research",
+            "attempt": 2,
+            "agent_id": "a758d34a2c0c047eaa285f199e743f1d30838578328b97594175b7abaa2eb77d",
+            "artifact_id": "96caf7ea6feb441b8ee44a33480a19a7",
+            "passed": true,
+            "status": "validated"
+          },
+          "created_at": "2026-12-28T06:50:13.195448Z"
+        },
+        {
+          "id": 52,
+          "kind": "run",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "53b03d33c5c5441cb219bd20efdcb818",
+          "target_id": "58f03e3152d4412a89b534b5ad97ec31",
+          "detail": {
+            "code": "RECOVERY_VERIFIED",
+            "research_artifact_id": "96caf7ea6feb441b8ee44a33480a19a7",
+            "review_artifact_id": "a241d20793104ef68da88de82da7d841",
+            "final_artifact_id": "eb32580f04c94aa9a66bdc98df923032"
+          },
+          "created_at": "2026-12-28T06:50:13.367330Z"
+        }
+      ],
+      "decisions": [
+        {
+          "id": "383b4e1820a940e0bdf26ce6aaae285f",
+          "run_id": "53b03d33c5c5441cb219bd20efdcb818",
+          "stage_id": "5b45601604dc4edabe4a488ceb1e2d93",
+          "role": "research",
+          "capability": "research",
+          "chosen_id": "a758d34a2c0c047eaa285f199e743f1d30838578328b97594175b7abaa2eb77d",
+          "reason": "HIGHEST_TRUST_STABLE_ID",
+          "created_at": "2026-12-28T06:50:11.101303Z",
+          "candidates": [
+            {
+              "agent_id": "2f257e5695c3a4fd69a314c1d07c8b6ee02befc27648c24c08e6cc13701f7e8a",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "PREVIOUS_FAILURE",
+                "PREVIOUS_FAILED_OWNER"
+              ]
+            },
+            {
+              "agent_id": "a011bac9abafbc5e4b2132a1d7c58e744db38e9d6e1524dcddcc15b1b4d1d7c8",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH"
+              ]
+            },
+            {
+              "agent_id": "a01a4cd41fde4742b61f894a151d844ed8bd9d0f417dcf030af33eabc05c2540",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH"
+              ]
+            },
+            {
+              "agent_id": "a758d34a2c0c047eaa285f199e743f1d30838578328b97594175b7abaa2eb77d",
+              "trust_score": 50,
+              "eligible": true,
+              "reasons": []
+            },
+            {
+              "agent_id": "c54bb43ed660c56c37c94b500fd08c94611c61894899755dff43877ebdf106fc",
+              "trust_score": 50,
+              "eligible": true,
+              "reasons": []
+            },
+            {
+              "agent_id": "f2be2086cf5b1bb8e57c7b3518f5a55219b3e187d143969a655bf7a9361bb4e3",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH",
+                "SAME_OWNER",
+                "AGENT_BUSY"
+              ]
+            }
+          ],
+          "requester_id": "f2be2086cf5b1bb8e57c7b3518f5a55219b3e187d143969a655bf7a9361bb4e3",
+          "requester_type": "agent",
+          "discovery_event_id": 26
+        }
+      ],
+      "steps": [
+        {
+          "event_id": 19,
+          "agent_id": "f2be2086cf5b1bb8e57c7b3518f5a55219b3e187d143969a655bf7a9361bb4e3",
+          "stage_id": "58f03e3152d4412a89b534b5ad97ec31",
+          "code": "STEP_EXECUTED",
+          "step": "planning",
+          "mode": "deterministic"
+        },
+        {
+          "event_id": 33,
+          "agent_id": "a758d34a2c0c047eaa285f199e743f1d30838578328b97594175b7abaa2eb77d",
+          "stage_id": "5b45601604dc4edabe4a488ceb1e2d93",
+          "code": "STEP_EXECUTED",
+          "step": "extraction",
+          "mode": "deterministic"
+        },
+        {
+          "event_id": 40,
+          "agent_id": "a011bac9abafbc5e4b2132a1d7c58e744db38e9d6e1524dcddcc15b1b4d1d7c8",
+          "stage_id": "c67afd88580147e5bfe4a0c773f1bc5c",
+          "code": "STEP_EXECUTED",
+          "step": "verification",
+          "mode": "deterministic"
+        }
+      ],
+      "control": null,
+      "artifacts": [
+        {
+          "id": "96caf7ea6feb441b8ee44a33480a19a7",
+          "stage_id": "5b45601604dc4edabe4a488ceb1e2d93",
+          "role": "research",
+          "status": "validated",
+          "sha256": "c12ca80a8abc10e21ad7a68be595a9ecff727fc3b9cfa3eaa9e341e0108f8950"
+        },
+        {
+          "id": "a241d20793104ef68da88de82da7d841",
+          "stage_id": "c67afd88580147e5bfe4a0c773f1bc5c",
+          "role": "review",
+          "status": "validated",
+          "sha256": "86cb4b169a3eedf44bd9f8717188c6703bde42bf40f4d9d07c1da564c957fe39"
+        },
+        {
+          "id": "eb32580f04c94aa9a66bdc98df923032",
+          "stage_id": "58f03e3152d4412a89b534b5ad97ec31",
+          "role": "planner",
+          "status": "validated",
+          "sha256": "336bd83d5254fd3acbbc953c967a920f136708e63c8b641600d6b8a12172a8fc"
+        }
+      ],
+      "detection_ms": 3114,
+      "rediscovery_ms": 3,
+      "replacement_accept_ms": 113,
+      "recovery_ms": 2267,
+      "workflow_ms": 5875
+    },
+    {
+      "scenario": "research_timeout",
+      "mode": "deterministic",
+      "run_id": "48953f17750748f4a0616fbf673a8cd8",
+      "result": "completed",
+      "reason": null,
+      "published": true,
+      "stale_status": null,
+      "fault": {
+        "stage_id": "2ecd009379a640a5b4fb3580201a4695",
+        "agent_id": "1c0379e7c6af62fb14252dd9eafe5c73b697a9cd8711edbeb7e4bd6f15d95b5d",
+        "observed_at": "2026-12-28T06:48:17.237153+00:00"
+      },
+      "recovery": [
+        {
+          "id": 26,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "48953f17750748f4a0616fbf673a8cd8",
+          "target_id": "2ecd009379a640a5b4fb3580201a4695",
+          "detail": {
+            "code": "RECOVERY_STARTED",
+            "role": "research",
+            "reason": "ASSIGNMENT_TIMEOUT",
+            "assignment_id": "2ecd009379a640a5b4fb3580201a4695",
+            "agent_id": "1c0379e7c6af62fb14252dd9eafe5c73b697a9cd8711edbeb7e4bd6f15d95b5d",
+            "status": "timed_out",
+            "attempt": 1,
+            "detected_at": "2026-12-28T06:48:20.602862+00:00",
+            "trust_event_id": "05f5102734664061a6b8c5a722c49f25",
+            "evidence": {
+              "last_seen": "2026-12-28T06:48:17.205879+00:00",
+              "assignment_deadline": "2026-12-28T06:48:20.229585+00:00"
+            },
+            "workflow_epoch": 0,
+            "deadline": "2026-12-28T06:49:50.617158",
+            "recovery_number": 1,
+            "remaining_total": 2,
+            "remaining_role": 1
+          },
+          "created_at": "2026-12-28T06:48:20.617158Z"
+        },
+        {
+          "id": 30,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "48953f17750748f4a0616fbf673a8cd8",
+          "target_id": "6a43137dd58c4a7483421c9ce40f0614",
+          "detail": {
+            "code": "RECOVERY_REASSIGNED",
+            "decision_id": "0953bcd7c56142fc82690c5968f37760",
+            "role": "research",
+            "attempt": 2,
+            "agent_id": "a9ceb439ad4ca7271b5414aae57a237e9516087f68e861fc6db55c8a4a26ceec",
+            "input_artifact_id": null,
+            "replaces_assignment_id": "2ecd009379a640a5b4fb3580201a4695"
+          },
+          "created_at": "2026-12-28T06:48:20.632523Z"
+        },
+        {
+          "id": 42,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "48953f17750748f4a0616fbf673a8cd8",
+          "target_id": "6a43137dd58c4a7483421c9ce40f0614",
+          "detail": {
+            "code": "RECOVERY_ATTEMPT_RESULT",
+            "role": "research",
+            "attempt": 2,
+            "agent_id": "a9ceb439ad4ca7271b5414aae57a237e9516087f68e861fc6db55c8a4a26ceec",
+            "artifact_id": "ea91cd21aaf14181844a62cb59bee2c8",
+            "passed": true,
+            "status": "validated"
+          },
+          "created_at": "2026-12-28T06:48:21.582012Z"
+        },
+        {
+          "id": 51,
+          "kind": "run",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "48953f17750748f4a0616fbf673a8cd8",
+          "target_id": "ed71fe5317b549b385f62b43d1cea481",
+          "detail": {
+            "code": "RECOVERY_VERIFIED",
+            "research_artifact_id": "ea91cd21aaf14181844a62cb59bee2c8",
+            "review_artifact_id": "9796247308bb4b418d003537bafb407f",
+            "final_artifact_id": "1acfed6cdd0b42d5ba7fab157b2dede8"
+          },
+          "created_at": "2026-12-28T06:48:21.930559Z"
+        }
+      ],
+      "decisions": [
+        {
+          "id": "0953bcd7c56142fc82690c5968f37760",
+          "run_id": "48953f17750748f4a0616fbf673a8cd8",
+          "stage_id": "6a43137dd58c4a7483421c9ce40f0614",
+          "role": "research",
+          "capability": "research",
+          "chosen_id": "a9ceb439ad4ca7271b5414aae57a237e9516087f68e861fc6db55c8a4a26ceec",
+          "reason": "HIGHEST_TRUST_STABLE_ID",
+          "created_at": "2026-12-28T06:48:20.630256Z",
+          "candidates": [
+            {
+              "agent_id": "0ce31f7296ab47345cb2de7f4d6f67b4a125f78723c6ac36f6243333538199a8",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH"
+              ]
+            },
+            {
+              "agent_id": "506a2654338baa76d192194a9c9918dc81845bd17faf7d20f86bf6226677839b",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH",
+                "SAME_OWNER",
+                "AGENT_BUSY"
+              ]
+            },
+            {
+              "agent_id": "7f14b574dfb2516ac3da7aa00213aebb5913ce540f50ac10470334d2c6cb0194",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH"
+              ]
+            },
+            {
+              "agent_id": "a9ceb439ad4ca7271b5414aae57a237e9516087f68e861fc6db55c8a4a26ceec",
+              "trust_score": 50,
+              "eligible": true,
+              "reasons": []
+            },
+            {
+              "agent_id": "d3c5bd0d9517a25bdf3a77a8f74d69c13ea64ecb87c88b782bf54be0b277e049",
+              "trust_score": 50,
+              "eligible": true,
+              "reasons": []
+            },
+            {
+              "agent_id": "1c0379e7c6af62fb14252dd9eafe5c73b697a9cd8711edbeb7e4bd6f15d95b5d",
+              "trust_score": 47,
+              "eligible": false,
+              "reasons": [
+                "PREVIOUS_FAILURE",
+                "PREVIOUS_FAILED_OWNER"
+              ]
+            }
+          ],
+          "requester_id": "506a2654338baa76d192194a9c9918dc81845bd17faf7d20f86bf6226677839b",
+          "requester_type": "agent",
+          "discovery_event_id": 27
+        }
+      ],
+      "steps": [
+        {
+          "event_id": 19,
+          "agent_id": "506a2654338baa76d192194a9c9918dc81845bd17faf7d20f86bf6226677839b",
+          "stage_id": "ed71fe5317b549b385f62b43d1cea481",
+          "code": "STEP_EXECUTED",
+          "step": "planning",
+          "mode": "deterministic"
+        },
+        {
+          "event_id": 32,
+          "agent_id": "a9ceb439ad4ca7271b5414aae57a237e9516087f68e861fc6db55c8a4a26ceec",
+          "stage_id": "6a43137dd58c4a7483421c9ce40f0614",
+          "code": "STEP_EXECUTED",
+          "step": "extraction",
+          "mode": "deterministic"
+        },
+        {
+          "event_id": 39,
+          "agent_id": "0ce31f7296ab47345cb2de7f4d6f67b4a125f78723c6ac36f6243333538199a8",
+          "stage_id": "4631ee85758f46c5a1e98b513974984e",
+          "code": "STEP_EXECUTED",
+          "step": "verification",
+          "mode": "deterministic"
+        }
+      ],
+      "control": null,
+      "artifacts": [
+        {
+          "id": "ea91cd21aaf14181844a62cb59bee2c8",
+          "stage_id": "6a43137dd58c4a7483421c9ce40f0614",
+          "role": "research",
+          "status": "validated",
+          "sha256": "c12ca80a8abc10e21ad7a68be595a9ecff727fc3b9cfa3eaa9e341e0108f8950"
+        },
+        {
+          "id": "9796247308bb4b418d003537bafb407f",
+          "stage_id": "4631ee85758f46c5a1e98b513974984e",
+          "role": "review",
+          "status": "validated",
+          "sha256": "cf39a38626b613167d973260e478fcd9c62dffa3ef6eddd373bd752ddad98828"
+        },
+        {
+          "id": "1acfed6cdd0b42d5ba7fab157b2dede8",
+          "stage_id": "ed71fe5317b549b385f62b43d1cea481",
+          "role": "planner",
+          "status": "validated",
+          "sha256": "cb96e6b3cfcd4388678e8e59513ffb1c803144bd5115f94fbaa1df9a303ef01d"
+        }
+      ],
+      "detection_ms": 3380,
+      "rediscovery_ms": 15,
+      "replacement_accept_ms": 75,
+      "recovery_ms": 1311,
+      "workflow_ms": 4968
+    },
+    {
+      "scenario": "incorrect_research",
+      "mode": "deterministic",
+      "run_id": "d7d2fa8782534b00b423eccd5b21168f",
+      "result": "completed",
+      "reason": null,
+      "published": true,
+      "stale_status": null,
+      "stale_while_running": false,
+      "fault": {
+        "stage_id": "3c543588b6b24cd58e5fa60cd5ae8122",
+        "agent_id": "1318c447fd4d4b841f14bcfcd201a4137dbeea45ca71faa82c5de2b4953bfd3f",
+        "observed_at": "2026-12-28T06:50:17.760605+00:00"
+      },
+      "recovery": [
+        {
+          "id": 39,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "d7d2fa8782534b00b423eccd5b21168f",
+          "target_id": "3c543588b6b24cd58e5fa60cd5ae8122",
+          "detail": {
+            "code": "RECOVERY_STARTED",
+            "role": "research",
+            "reason": "INCORRECT_RESEARCH",
+            "assignment_id": "3c543588b6b24cd58e5fa60cd5ae8122",
+            "agent_id": "1318c447fd4d4b841f14bcfcd201a4137dbeea45ca71faa82c5de2b4953bfd3f",
+            "status": "rejected",
+            "attempt": 1,
+            "detected_at": "2026-12-28T06:50:18.347201+00:00",
+            "trust_event_id": "bd7e1c578c234b15858b3053f38bf4b8",
+            "evidence": {
+              "artifact_id": "739dff2826684c5bb24c2be332ea0b2c",
+              "sha256": "14e908de6ea14aeff1fd8149e2b3ee44b958d7c02aad768ba8605eecee6b0026",
+              "failed_checks": [
+                "WRONG_VALUE"
+              ]
+            },
+            "workflow_epoch": 0,
+            "deadline": "2026-12-28T06:51:48.347201",
+            "recovery_number": 1,
+            "remaining_total": 2,
+            "remaining_role": 1
+          },
+          "created_at": "2026-12-28T06:50:18.348201Z"
+        },
+        {
+          "id": 43,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "d7d2fa8782534b00b423eccd5b21168f",
+          "target_id": "0b26e31d21b446bbb1c36eecdd3c524c",
+          "detail": {
+            "code": "RECOVERY_REASSIGNED",
+            "decision_id": "8807a96838c34de78ca5db17ab761bc2",
+            "role": "research",
+            "attempt": 2,
+            "agent_id": "7c9237c887a8e1b54d3b8a3424dfe28f0b5062c0b930271bf90689c1302ab3b5",
+            "input_artifact_id": null,
+            "replaces_assignment_id": "3c543588b6b24cd58e5fa60cd5ae8122"
+          },
+          "created_at": "2026-12-28T06:50:18.350201Z"
+        },
+        {
+          "id": 50,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "d7d2fa8782534b00b423eccd5b21168f",
+          "target_id": "b63d91a6008a4f8c9a7ac2051494aed8",
+          "detail": {
+            "code": "RECOVERY_REASSIGNED",
+            "decision_id": "a4bee843e4e64dedb433c379fd01ae92",
+            "role": "review",
+            "attempt": 2,
+            "agent_id": "9b85cf7baaf80534450cb339af1492ee11c72d87b8a3cb8e341b6d3d085f7d93",
+            "input_artifact_id": "a470c8a5cc6e4d59be3282a229dab6b8",
+            "replaces_assignment_id": "8b2eb7b5554c4fce86c748dac8c582f3"
+          },
+          "created_at": "2026-12-28T06:50:18.706745Z"
+        },
+        {
+          "id": 55,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "d7d2fa8782534b00b423eccd5b21168f",
+          "target_id": "0b26e31d21b446bbb1c36eecdd3c524c",
+          "detail": {
+            "code": "RECOVERY_ATTEMPT_RESULT",
+            "role": "research",
+            "attempt": 2,
+            "agent_id": "7c9237c887a8e1b54d3b8a3424dfe28f0b5062c0b930271bf90689c1302ab3b5",
+            "artifact_id": "a470c8a5cc6e4d59be3282a229dab6b8",
+            "passed": true,
+            "status": "validated"
+          },
+          "created_at": "2026-12-28T06:50:19.051297Z"
+        },
+        {
+          "id": 57,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "d7d2fa8782534b00b423eccd5b21168f",
+          "target_id": "b63d91a6008a4f8c9a7ac2051494aed8",
+          "detail": {
+            "code": "RECOVERY_ATTEMPT_RESULT",
+            "role": "review",
+            "attempt": 2,
+            "agent_id": "9b85cf7baaf80534450cb339af1492ee11c72d87b8a3cb8e341b6d3d085f7d93",
+            "artifact_id": "b7d3c23d47904f688ef4b6b408445724",
+            "passed": true,
+            "status": "validated"
+          },
+          "created_at": "2026-12-28T06:50:19.054544Z"
+        },
+        {
+          "id": 65,
+          "kind": "run",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "d7d2fa8782534b00b423eccd5b21168f",
+          "target_id": "fb54666d26aa4f23ba0a1c96c634ee75",
+          "detail": {
+            "code": "RECOVERY_VERIFIED",
+            "research_artifact_id": "a470c8a5cc6e4d59be3282a229dab6b8",
+            "review_artifact_id": "b7d3c23d47904f688ef4b6b408445724",
+            "final_artifact_id": "e71f6e0e287444dcbdb04771a85e832a"
+          },
+          "created_at": "2026-12-28T06:50:19.153279Z"
+        }
+      ],
+      "decisions": [
+        {
+          "id": "8807a96838c34de78ca5db17ab761bc2",
+          "run_id": "d7d2fa8782534b00b423eccd5b21168f",
+          "stage_id": "0b26e31d21b446bbb1c36eecdd3c524c",
+          "role": "research",
+          "capability": "research",
+          "chosen_id": "7c9237c887a8e1b54d3b8a3424dfe28f0b5062c0b930271bf90689c1302ab3b5",
+          "reason": "HIGHEST_TRUST_STABLE_ID",
+          "created_at": "2026-12-28T06:50:18.350201Z",
+          "candidates": [
+            {
+              "agent_id": "9b85cf7baaf80534450cb339af1492ee11c72d87b8a3cb8e341b6d3d085f7d93",
+              "trust_score": 55,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH"
+              ]
+            },
+            {
+              "agent_id": "4c94dd870f4e0adf1e03c9414e0c168d330adc7eb27266bc8ba29744221eddd5",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH",
+                "SAME_OWNER",
+                "AGENT_BUSY"
+              ]
+            },
+            {
+              "agent_id": "7c9237c887a8e1b54d3b8a3424dfe28f0b5062c0b930271bf90689c1302ab3b5",
+              "trust_score": 50,
+              "eligible": true,
+              "reasons": []
+            },
+            {
+              "agent_id": "bea764badac821df54e3bd13a424718fbbf643770fac43e39bfbedb1e6b4b1e7",
+              "trust_score": 50,
+              "eligible": true,
+              "reasons": []
+            },
+            {
+              "agent_id": "f70a708f4a18510e92177b619ee119ebf0b0d0b14881d04dd9e37c298c486756",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH"
+              ]
+            },
+            {
+              "agent_id": "1318c447fd4d4b841f14bcfcd201a4137dbeea45ca71faa82c5de2b4953bfd3f",
+              "trust_score": 40,
+              "eligible": false,
+              "reasons": [
+                "PREVIOUS_FAILURE",
+                "PREVIOUS_FAILED_OWNER"
+              ]
+            }
+          ],
+          "requester_id": "4c94dd870f4e0adf1e03c9414e0c168d330adc7eb27266bc8ba29744221eddd5",
+          "requester_type": "agent",
+          "discovery_event_id": 40
+        },
+        {
+          "id": "a4bee843e4e64dedb433c379fd01ae92",
+          "run_id": "d7d2fa8782534b00b423eccd5b21168f",
+          "stage_id": "b63d91a6008a4f8c9a7ac2051494aed8",
+          "role": "review",
+          "capability": "fact_check",
+          "chosen_id": "9b85cf7baaf80534450cb339af1492ee11c72d87b8a3cb8e341b6d3d085f7d93",
+          "reason": "HIGHEST_TRUST_STABLE_ID",
+          "created_at": "2026-12-28T06:50:18.706745Z",
+          "candidates": [
+            {
+              "agent_id": "9b85cf7baaf80534450cb339af1492ee11c72d87b8a3cb8e341b6d3d085f7d93",
+              "trust_score": 55,
+              "eligible": true,
+              "reasons": []
+            },
+            {
+              "agent_id": "4c94dd870f4e0adf1e03c9414e0c168d330adc7eb27266bc8ba29744221eddd5",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH",
+                "SAME_OWNER",
+                "AGENT_BUSY"
+              ]
+            },
+            {
+              "agent_id": "7c9237c887a8e1b54d3b8a3424dfe28f0b5062c0b930271bf90689c1302ab3b5",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH",
+                "SAME_OWNER",
+                "AGENT_BUSY"
+              ]
+            },
+            {
+              "agent_id": "bea764badac821df54e3bd13a424718fbbf643770fac43e39bfbedb1e6b4b1e7",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH"
+              ]
+            },
+            {
+              "agent_id": "f70a708f4a18510e92177b619ee119ebf0b0d0b14881d04dd9e37c298c486756",
+              "trust_score": 50,
+              "eligible": true,
+              "reasons": []
+            },
+            {
+              "agent_id": "1318c447fd4d4b841f14bcfcd201a4137dbeea45ca71faa82c5de2b4953bfd3f",
+              "trust_score": 40,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH",
+                "PREVIOUS_FAILURE"
+              ]
+            }
+          ],
+          "requester_id": "4c94dd870f4e0adf1e03c9414e0c168d330adc7eb27266bc8ba29744221eddd5",
+          "requester_type": "agent",
+          "discovery_event_id": 47
+        }
+      ],
+      "steps": [
+        {
+          "event_id": 19,
+          "agent_id": "4c94dd870f4e0adf1e03c9414e0c168d330adc7eb27266bc8ba29744221eddd5",
+          "stage_id": "fb54666d26aa4f23ba0a1c96c634ee75",
+          "code": "STEP_EXECUTED",
+          "step": "planning",
+          "mode": "deterministic"
+        },
+        {
+          "event_id": 25,
+          "agent_id": "1318c447fd4d4b841f14bcfcd201a4137dbeea45ca71faa82c5de2b4953bfd3f",
+          "stage_id": "3c543588b6b24cd58e5fa60cd5ae8122",
+          "code": "STEP_EXECUTED",
+          "step": "extraction",
+          "mode": "deterministic"
+        },
+        {
+          "event_id": 32,
+          "agent_id": "9b85cf7baaf80534450cb339af1492ee11c72d87b8a3cb8e341b6d3d085f7d93",
+          "stage_id": "8b2eb7b5554c4fce86c748dac8c582f3",
+          "code": "STEP_EXECUTED",
+          "step": "verification",
+          "mode": "deterministic"
+        },
+        {
+          "event_id": 45,
+          "agent_id": "7c9237c887a8e1b54d3b8a3424dfe28f0b5062c0b930271bf90689c1302ab3b5",
+          "stage_id": "0b26e31d21b446bbb1c36eecdd3c524c",
+          "code": "STEP_EXECUTED",
+          "step": "extraction",
+          "mode": "deterministic"
+        },
+        {
+          "event_id": 52,
+          "agent_id": "9b85cf7baaf80534450cb339af1492ee11c72d87b8a3cb8e341b6d3d085f7d93",
+          "stage_id": "b63d91a6008a4f8c9a7ac2051494aed8",
+          "code": "STEP_EXECUTED",
+          "step": "verification",
+          "mode": "deterministic"
+        }
+      ],
+      "control": null,
+      "artifacts": [
+        {
+          "id": "739dff2826684c5bb24c2be332ea0b2c",
+          "stage_id": "3c543588b6b24cd58e5fa60cd5ae8122",
+          "role": "research",
+          "status": "rejected",
+          "sha256": "14e908de6ea14aeff1fd8149e2b3ee44b958d7c02aad768ba8605eecee6b0026"
+        },
+        {
+          "id": "e88f51d6777348cfa7a47c94aa1d882a",
+          "stage_id": "8b2eb7b5554c4fce86c748dac8c582f3",
+          "role": "review",
+          "status": "validated",
+          "sha256": "9ba86ab3920f5e2f5a4fb2b63fe3f0294c38e999d3758edffb6760a12a50f71c"
+        },
+        {
+          "id": "a470c8a5cc6e4d59be3282a229dab6b8",
+          "stage_id": "0b26e31d21b446bbb1c36eecdd3c524c",
+          "role": "research",
+          "status": "validated",
+          "sha256": "c12ca80a8abc10e21ad7a68be595a9ecff727fc3b9cfa3eaa9e341e0108f8950"
+        },
+        {
+          "id": "b7d3c23d47904f688ef4b6b408445724",
+          "stage_id": "b63d91a6008a4f8c9a7ac2051494aed8",
+          "role": "review",
+          "status": "validated",
+          "sha256": "8c0f6d16ef3db479e9fcb69357813a898b1f2191b3b2417b54ee7bf3c791be9d"
+        },
+        {
+          "id": "e71f6e0e287444dcbdb04771a85e832a",
+          "stage_id": "fb54666d26aa4f23ba0a1c96c634ee75",
+          "role": "planner",
+          "status": "validated",
+          "sha256": "3a080c4de42920e862adaba5529dfe3912ba827e96b6f43b31280bcab1d53df8"
+        }
+      ],
+      "detection_ms": 588,
+      "rediscovery_ms": 2,
+      "replacement_accept_ms": 335,
+      "recovery_ms": 802,
+      "workflow_ms": 1610
+    },
+    {
+      "scenario": "review_exit",
+      "mode": "deterministic",
+      "run_id": "3ba88fee17f3459ba352524f9c182bed",
+      "result": "completed",
+      "reason": null,
+      "published": true,
+      "stale_status": null,
+      "fault": {
+        "stage_id": "e1707fba862143d8bd177ba837f45c03",
+        "agent_id": "05b292067b77c23b8a9f7fd69aa5dfeed4dcd23b239813e49b42a6d27547b9ab",
+        "observed_at": "2026-12-28T06:48:39.339715+00:00"
+      },
+      "recovery": [
+        {
+          "id": 32,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "3ba88fee17f3459ba352524f9c182bed",
+          "target_id": "e1707fba862143d8bd177ba837f45c03",
+          "detail": {
+            "code": "RECOVERY_STARTED",
+            "role": "review",
+            "reason": "HEARTBEAT_EXPIRED",
+            "assignment_id": "e1707fba862143d8bd177ba837f45c03",
+            "agent_id": "05b292067b77c23b8a9f7fd69aa5dfeed4dcd23b239813e49b42a6d27547b9ab",
+            "status": "expired",
+            "attempt": 1,
+            "detected_at": "2026-12-28T06:48:42.370064+00:00",
+            "trust_event_id": null,
+            "evidence": {
+              "last_seen": "2026-12-28T06:48:39.294148+00:00",
+              "assignment_deadline": "2026-12-28T06:50:14.330716+00:00"
+            },
+            "workflow_epoch": 0,
+            "deadline": "2026-12-28T06:50:12.376725",
+            "recovery_number": 1,
+            "remaining_total": 2,
+            "remaining_role": 1
+          },
+          "created_at": "2026-12-28T06:48:42.376725Z"
+        },
+        {
+          "id": 36,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "3ba88fee17f3459ba352524f9c182bed",
+          "target_id": "e08f4397fd69446384d41b342afdba4f",
+          "detail": {
+            "code": "RECOVERY_REASSIGNED",
+            "decision_id": "bf549eb5b78f4a788c89738c89fa2fec",
+            "role": "review",
+            "attempt": 2,
+            "agent_id": "444e970355b3566b3cc8df5173f82cfd7abde9da83078fd9892725cc1753d6cd",
+            "input_artifact_id": "13e446fa899d4d158575869c6532a291",
+            "replaces_assignment_id": "e1707fba862143d8bd177ba837f45c03"
+          },
+          "created_at": "2026-12-28T06:48:42.381801Z"
+        },
+        {
+          "id": 42,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "3ba88fee17f3459ba352524f9c182bed",
+          "target_id": "e08f4397fd69446384d41b342afdba4f",
+          "detail": {
+            "code": "RECOVERY_ATTEMPT_RESULT",
+            "role": "review",
+            "attempt": 2,
+            "agent_id": "444e970355b3566b3cc8df5173f82cfd7abde9da83078fd9892725cc1753d6cd",
+            "artifact_id": "08a102e066c74cb4ab04633726f32fc1",
+            "passed": true,
+            "status": "validated"
+          },
+          "created_at": "2026-12-28T06:48:42.735952Z"
+        },
+        {
+          "id": 50,
+          "kind": "run",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "3ba88fee17f3459ba352524f9c182bed",
+          "target_id": "d076c3b0e2c84f7aa11da4b113922a62",
+          "detail": {
+            "code": "RECOVERY_VERIFIED",
+            "research_artifact_id": "13e446fa899d4d158575869c6532a291",
+            "review_artifact_id": "08a102e066c74cb4ab04633726f32fc1",
+            "final_artifact_id": "fb03e9b872894ccba32f03662355c28c"
+          },
+          "created_at": "2026-12-28T06:48:42.942067Z"
+        }
+      ],
+      "decisions": [
+        {
+          "id": "bf549eb5b78f4a788c89738c89fa2fec",
+          "run_id": "3ba88fee17f3459ba352524f9c182bed",
+          "stage_id": "e08f4397fd69446384d41b342afdba4f",
+          "role": "review",
+          "capability": "fact_check",
+          "chosen_id": "444e970355b3566b3cc8df5173f82cfd7abde9da83078fd9892725cc1753d6cd",
+          "reason": "HIGHEST_TRUST_STABLE_ID",
+          "created_at": "2026-12-28T06:48:42.380795Z",
+          "candidates": [
+            {
+              "agent_id": "05b292067b77c23b8a9f7fd69aa5dfeed4dcd23b239813e49b42a6d27547b9ab",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "PREVIOUS_FAILURE",
+                "PREVIOUS_FAILED_OWNER"
+              ]
+            },
+            {
+              "agent_id": "444e970355b3566b3cc8df5173f82cfd7abde9da83078fd9892725cc1753d6cd",
+              "trust_score": 50,
+              "eligible": true,
+              "reasons": []
+            },
+            {
+              "agent_id": "628cdcc1bb6b132a39fa84e68c4390797fd0de9760c39a9726c2dec0b250cfc8",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH",
+                "SAME_OWNER",
+                "AGENT_BUSY"
+              ]
+            },
+            {
+              "agent_id": "6431be79e95f9febd991cf062a467a6ecba1c1139598f6ca4ee74a920cdb4e60",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH",
+                "SAME_OWNER",
+                "AGENT_BUSY"
+              ]
+            },
+            {
+              "agent_id": "dcd96e7a1bd2759cf9f42e84da2db1c409496e3f660eff2e0db1d3f974e2eb48",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH"
+              ]
+            },
+            {
+              "agent_id": "ef36ec02184ed8d5e118aae858a50dfed021ec5d63e161e24294024257def905",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH"
+              ]
+            }
+          ],
+          "requester_id": "628cdcc1bb6b132a39fa84e68c4390797fd0de9760c39a9726c2dec0b250cfc8",
+          "requester_type": "agent",
+          "discovery_event_id": 33
+        }
+      ],
+      "steps": [
+        {
+          "event_id": 19,
+          "agent_id": "628cdcc1bb6b132a39fa84e68c4390797fd0de9760c39a9726c2dec0b250cfc8",
+          "stage_id": "d076c3b0e2c84f7aa11da4b113922a62",
+          "code": "STEP_EXECUTED",
+          "step": "planning",
+          "mode": "deterministic"
+        },
+        {
+          "event_id": 25,
+          "agent_id": "6431be79e95f9febd991cf062a467a6ecba1c1139598f6ca4ee74a920cdb4e60",
+          "stage_id": "857e9b6f404b4147b30e9df0f3516230",
+          "code": "STEP_EXECUTED",
+          "step": "extraction",
+          "mode": "deterministic"
+        },
+        {
+          "event_id": 38,
+          "agent_id": "444e970355b3566b3cc8df5173f82cfd7abde9da83078fd9892725cc1753d6cd",
+          "stage_id": "e08f4397fd69446384d41b342afdba4f",
+          "code": "STEP_EXECUTED",
+          "step": "verification",
+          "mode": "deterministic"
+        }
+      ],
+      "control": null,
+      "artifacts": [
+        {
+          "id": "13e446fa899d4d158575869c6532a291",
+          "stage_id": "857e9b6f404b4147b30e9df0f3516230",
+          "role": "research",
+          "status": "validated",
+          "sha256": "c12ca80a8abc10e21ad7a68be595a9ecff727fc3b9cfa3eaa9e341e0108f8950"
+        },
+        {
+          "id": "08a102e066c74cb4ab04633726f32fc1",
+          "stage_id": "e08f4397fd69446384d41b342afdba4f",
+          "role": "review",
+          "status": "validated",
+          "sha256": "a37ab4832ee687d51885c6d48ca5f934e5fe092329e511b89937b15f3d612587"
+        },
+        {
+          "id": "fb03e9b872894ccba32f03662355c28c",
+          "stage_id": "d076c3b0e2c84f7aa11da4b113922a62",
+          "role": "planner",
+          "status": "validated",
+          "sha256": "2936964862eef045c35ed498330686214d0600ff2bf37f999bdd8f12dc014cf9"
+        }
+      ],
+      "detection_ms": 3037,
+      "rediscovery_ms": 5,
+      "replacement_accept_ms": 283,
+      "recovery_ms": 560,
+      "workflow_ms": 4562
+    },
+    {
+      "scenario": "review_timeout",
+      "mode": "deterministic",
+      "run_id": "1c65552c85a0431ea051631dd5f498dc",
+      "result": "completed",
+      "reason": null,
+      "published": true,
+      "stale_status": null,
+      "fault": {
+        "stage_id": "77527481891c44e9b10347717000d057",
+        "agent_id": "767be71f98d1ce10402d35cd0f25282d8f36980c162f02e14e9719b39402b04c",
+        "observed_at": "2026-12-28T06:48:50.048341+00:00"
+      },
+      "recovery": [
+        {
+          "id": 33,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "1c65552c85a0431ea051631dd5f498dc",
+          "target_id": "77527481891c44e9b10347717000d057",
+          "detail": {
+            "code": "RECOVERY_STARTED",
+            "role": "review",
+            "reason": "ASSIGNMENT_TIMEOUT",
+            "assignment_id": "77527481891c44e9b10347717000d057",
+            "agent_id": "767be71f98d1ce10402d35cd0f25282d8f36980c162f02e14e9719b39402b04c",
+            "status": "timed_out",
+            "attempt": 1,
+            "detected_at": "2026-12-28T06:48:53.520362+00:00",
+            "trust_event_id": "ef22ba530ef84ef1ba9cc03352b28597",
+            "evidence": {
+              "last_seen": "2026-12-28T06:48:49.999526+00:00",
+              "assignment_deadline": "2026-12-28T06:48:53.040617+00:00"
+            },
+            "workflow_epoch": 0,
+            "deadline": "2026-12-28T06:50:23.530179",
+            "recovery_number": 1,
+            "remaining_total": 2,
+            "remaining_role": 1
+          },
+          "created_at": "2026-12-28T06:48:53.530179Z"
+        },
+        {
+          "id": 37,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "1c65552c85a0431ea051631dd5f498dc",
+          "target_id": "8df5e364d16a4a8085cec71e41a963e7",
+          "detail": {
+            "code": "RECOVERY_REASSIGNED",
+            "decision_id": "a72e223cc8bb40c1b1d471b35a3964f3",
+            "role": "review",
+            "attempt": 2,
+            "agent_id": "c29747a50107d97f83d2fd5b7de1e11cf1ef7a519cc3b4639cf1fe91542c50b3",
+            "input_artifact_id": "067a52e577d14bc09eec1d8baa92b24e",
+            "replaces_assignment_id": "77527481891c44e9b10347717000d057"
+          },
+          "created_at": "2026-12-28T06:48:53.534914Z"
+        },
+        {
+          "id": 43,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "1c65552c85a0431ea051631dd5f498dc",
+          "target_id": "8df5e364d16a4a8085cec71e41a963e7",
+          "detail": {
+            "code": "RECOVERY_ATTEMPT_RESULT",
+            "role": "review",
+            "attempt": 2,
+            "agent_id": "c29747a50107d97f83d2fd5b7de1e11cf1ef7a519cc3b4639cf1fe91542c50b3",
+            "artifact_id": "9691f24cda4248f4871f522abf959f46",
+            "passed": true,
+            "status": "validated"
+          },
+          "created_at": "2026-12-28T06:48:53.713457Z"
+        },
+        {
+          "id": 51,
+          "kind": "run",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "1c65552c85a0431ea051631dd5f498dc",
+          "target_id": "394e40e5f1664fb78621b453bfb1c028",
+          "detail": {
+            "code": "RECOVERY_VERIFIED",
+            "research_artifact_id": "067a52e577d14bc09eec1d8baa92b24e",
+            "review_artifact_id": "9691f24cda4248f4871f522abf959f46",
+            "final_artifact_id": "3263582a24c64e6d94dbbeb43288f5c4"
+          },
+          "created_at": "2026-12-28T06:48:53.832535Z"
+        }
+      ],
+      "decisions": [
+        {
+          "id": "a72e223cc8bb40c1b1d471b35a3964f3",
+          "run_id": "1c65552c85a0431ea051631dd5f498dc",
+          "stage_id": "8df5e364d16a4a8085cec71e41a963e7",
+          "role": "review",
+          "capability": "fact_check",
+          "chosen_id": "c29747a50107d97f83d2fd5b7de1e11cf1ef7a519cc3b4639cf1fe91542c50b3",
+          "reason": "HIGHEST_TRUST_STABLE_ID",
+          "created_at": "2026-12-28T06:48:53.534914Z",
+          "candidates": [
+            {
+              "agent_id": "2c8ead251e7192dfa8613f35acabc9a9b33c17db1f6e0a57867bb77f126bb440",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH",
+                "SAME_OWNER",
+                "AGENT_BUSY"
+              ]
+            },
+            {
+              "agent_id": "33ddfa215314c04009e53f8e350216ae6c454ce878af8972a75f89cf248a06bf",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH"
+              ]
+            },
+            {
+              "agent_id": "36886b8d335f3126b8db72708767b99a21dbfdbb53e157f0ca9bc347374ba2ad",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH"
+              ]
+            },
+            {
+              "agent_id": "45813faae087a59e4c263c2ffbdbf7dacbbe3f5aa091398ba84263e03a7343b2",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH",
+                "SAME_OWNER",
+                "AGENT_BUSY"
+              ]
+            },
+            {
+              "agent_id": "c29747a50107d97f83d2fd5b7de1e11cf1ef7a519cc3b4639cf1fe91542c50b3",
+              "trust_score": 50,
+              "eligible": true,
+              "reasons": []
+            },
+            {
+              "agent_id": "767be71f98d1ce10402d35cd0f25282d8f36980c162f02e14e9719b39402b04c",
+              "trust_score": 47,
+              "eligible": false,
+              "reasons": [
+                "PREVIOUS_FAILURE",
+                "PREVIOUS_FAILED_OWNER"
+              ]
+            }
+          ],
+          "requester_id": "45813faae087a59e4c263c2ffbdbf7dacbbe3f5aa091398ba84263e03a7343b2",
+          "requester_type": "agent",
+          "discovery_event_id": 34
+        }
+      ],
+      "steps": [
+        {
+          "event_id": 19,
+          "agent_id": "45813faae087a59e4c263c2ffbdbf7dacbbe3f5aa091398ba84263e03a7343b2",
+          "stage_id": "394e40e5f1664fb78621b453bfb1c028",
+          "code": "STEP_EXECUTED",
+          "step": "planning",
+          "mode": "deterministic"
+        },
+        {
+          "event_id": 25,
+          "agent_id": "2c8ead251e7192dfa8613f35acabc9a9b33c17db1f6e0a57867bb77f126bb440",
+          "stage_id": "e30cbd04c94c4d74b77dd1fca7ac8638",
+          "code": "STEP_EXECUTED",
+          "step": "extraction",
+          "mode": "deterministic"
+        },
+        {
+          "event_id": 39,
+          "agent_id": "c29747a50107d97f83d2fd5b7de1e11cf1ef7a519cc3b4639cf1fe91542c50b3",
+          "stage_id": "8df5e364d16a4a8085cec71e41a963e7",
+          "code": "STEP_EXECUTED",
+          "step": "verification",
+          "mode": "deterministic"
+        }
+      ],
+      "control": null,
+      "artifacts": [
+        {
+          "id": "067a52e577d14bc09eec1d8baa92b24e",
+          "stage_id": "e30cbd04c94c4d74b77dd1fca7ac8638",
+          "role": "research",
+          "status": "validated",
+          "sha256": "c12ca80a8abc10e21ad7a68be595a9ecff727fc3b9cfa3eaa9e341e0108f8950"
+        },
+        {
+          "id": "9691f24cda4248f4871f522abf959f46",
+          "stage_id": "8df5e364d16a4a8085cec71e41a963e7",
+          "role": "review",
+          "status": "validated",
+          "sha256": "6ff8158858156c1b7840e77315c0ebd09c3d3ce8d419213f8df3a832eb96cbc1"
+        },
+        {
+          "id": "3263582a24c64e6d94dbbeb43288f5c4",
+          "stage_id": "394e40e5f1664fb78621b453bfb1c028",
+          "role": "planner",
+          "status": "validated",
+          "sha256": "e6ac3c2eed000937f5d353aa93419d574d0a13a1f52aa62b18df8e3fe27a8112"
+        }
+      ],
+      "detection_ms": 3482,
+      "rediscovery_ms": 5,
+      "replacement_accept_ms": 144,
+      "recovery_ms": 300,
+      "workflow_ms": 4750
+    },
+    {
+      "scenario": "incorrect_review",
+      "mode": "deterministic",
+      "run_id": "1031fb26d6604c3b8d10634fd9972975",
+      "result": "completed",
+      "reason": null,
+      "published": true,
+      "stale_status": null,
+      "stale_while_running": false,
+      "fault": {
+        "stage_id": "ef1b30945f224423929d324956ea89c9",
+        "agent_id": "a29243a23b6d4d78d5a15396ed88cb5d200a0209c7d53c9334057f182ffc6c4b",
+        "observed_at": "2026-12-28T06:50:24.643411+00:00"
+      },
+      "recovery": [
+        {
+          "id": 39,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "1031fb26d6604c3b8d10634fd9972975",
+          "target_id": "ef1b30945f224423929d324956ea89c9",
+          "detail": {
+            "code": "RECOVERY_STARTED",
+            "role": "review",
+            "reason": "INCORRECT_REVIEW",
+            "assignment_id": "ef1b30945f224423929d324956ea89c9",
+            "agent_id": "a29243a23b6d4d78d5a15396ed88cb5d200a0209c7d53c9334057f182ffc6c4b",
+            "status": "rejected",
+            "attempt": 1,
+            "detected_at": "2026-12-28T06:50:24.669692+00:00",
+            "trust_event_id": "728241e11c544c678ad4836aa9e12ba9",
+            "evidence": {
+              "artifact_id": "e092350550cc4e7fb36544955be4cec2",
+              "research_artifact_id": "4f1f919cb20d43d09447d9ae85de22e3",
+              "research_sha256": "c12ca80a8abc10e21ad7a68be595a9ecff727fc3b9cfa3eaa9e341e0108f8950",
+              "verdict": "reject"
+            },
+            "workflow_epoch": 0,
+            "deadline": "2026-12-28T06:51:54.669692",
+            "recovery_number": 1,
+            "remaining_total": 2,
+            "remaining_role": 1
+          },
+          "created_at": "2026-12-28T06:50:24.669692Z"
+        },
+        {
+          "id": 43,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "1031fb26d6604c3b8d10634fd9972975",
+          "target_id": "713b0e53714f4fb0803e591f59371ab5",
+          "detail": {
+            "code": "RECOVERY_REASSIGNED",
+            "decision_id": "6c7511123e1e4640928107399fe96332",
+            "role": "review",
+            "attempt": 2,
+            "agent_id": "c51fa86bc438155a3db7677db8f4ddb8dac359ab9e28853ca7d2ca4046c75538",
+            "input_artifact_id": "4f1f919cb20d43d09447d9ae85de22e3",
+            "replaces_assignment_id": "ef1b30945f224423929d324956ea89c9"
+          },
+          "created_at": "2026-12-28T06:50:24.672805Z"
+        },
+        {
+          "id": 48,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "1031fb26d6604c3b8d10634fd9972975",
+          "target_id": "713b0e53714f4fb0803e591f59371ab5",
+          "detail": {
+            "code": "RECOVERY_ATTEMPT_RESULT",
+            "role": "review",
+            "attempt": 2,
+            "agent_id": "c51fa86bc438155a3db7677db8f4ddb8dac359ab9e28853ca7d2ca4046c75538",
+            "artifact_id": "1c0f6f691b274a16b0f34970a91f0193",
+            "passed": true,
+            "status": "validated"
+          },
+          "created_at": "2026-12-28T06:50:24.962083Z"
+        },
+        {
+          "id": 55,
+          "kind": "run",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "1031fb26d6604c3b8d10634fd9972975",
+          "target_id": "e5aa689da0b5410f86d7631c62c8302c",
+          "detail": {
+            "code": "RECOVERY_VERIFIED",
+            "research_artifact_id": "4f1f919cb20d43d09447d9ae85de22e3",
+            "review_artifact_id": "1c0f6f691b274a16b0f34970a91f0193",
+            "final_artifact_id": "50b76d0a62ab4e28894bdd27bbb3a4d7"
+          },
+          "created_at": "2026-12-28T06:50:25.036793Z"
+        }
+      ],
+      "decisions": [
+        {
+          "id": "6c7511123e1e4640928107399fe96332",
+          "run_id": "1031fb26d6604c3b8d10634fd9972975",
+          "stage_id": "713b0e53714f4fb0803e591f59371ab5",
+          "role": "review",
+          "capability": "fact_check",
+          "chosen_id": "c51fa86bc438155a3db7677db8f4ddb8dac359ab9e28853ca7d2ca4046c75538",
+          "reason": "HIGHEST_TRUST_STABLE_ID",
+          "created_at": "2026-12-28T06:50:24.672213Z",
+          "candidates": [
+            {
+              "agent_id": "7366df2fe316277172687645efb1ffd080196bc2351063ff862dc8a87fa26cba",
+              "trust_score": 55,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH",
+                "SAME_OWNER"
+              ]
+            },
+            {
+              "agent_id": "74ce94a6714510f30b942d26a80a1aa3b03e467d08b36d8ada9c61c9491d7cb4",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH"
+              ]
+            },
+            {
+              "agent_id": "a4a0b2fb9895d75cf13d18ad7ddaf648daab85de3b147b5e36d07bf6d0c5aec2",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH",
+                "SAME_OWNER",
+                "AGENT_BUSY"
+              ]
+            },
+            {
+              "agent_id": "b56ac374d1f69a07416686c06fa1f9fa0c133f189ec38b3ddc056c18a974305b",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH"
+              ]
+            },
+            {
+              "agent_id": "c51fa86bc438155a3db7677db8f4ddb8dac359ab9e28853ca7d2ca4046c75538",
+              "trust_score": 50,
+              "eligible": true,
+              "reasons": []
+            },
+            {
+              "agent_id": "a29243a23b6d4d78d5a15396ed88cb5d200a0209c7d53c9334057f182ffc6c4b",
+              "trust_score": 40,
+              "eligible": false,
+              "reasons": [
+                "PREVIOUS_FAILURE",
+                "PREVIOUS_FAILED_OWNER"
+              ]
+            }
+          ],
+          "requester_id": "a4a0b2fb9895d75cf13d18ad7ddaf648daab85de3b147b5e36d07bf6d0c5aec2",
+          "requester_type": "agent",
+          "discovery_event_id": 40
+        }
+      ],
+      "steps": [
+        {
+          "event_id": 19,
+          "agent_id": "a4a0b2fb9895d75cf13d18ad7ddaf648daab85de3b147b5e36d07bf6d0c5aec2",
+          "stage_id": "e5aa689da0b5410f86d7631c62c8302c",
+          "code": "STEP_EXECUTED",
+          "step": "planning",
+          "mode": "deterministic"
+        },
+        {
+          "event_id": 25,
+          "agent_id": "7366df2fe316277172687645efb1ffd080196bc2351063ff862dc8a87fa26cba",
+          "stage_id": "8548f4377e86472882489186da0c6bd1",
+          "code": "STEP_EXECUTED",
+          "step": "extraction",
+          "mode": "deterministic"
+        },
+        {
+          "event_id": 32,
+          "agent_id": "a29243a23b6d4d78d5a15396ed88cb5d200a0209c7d53c9334057f182ffc6c4b",
+          "stage_id": "ef1b30945f224423929d324956ea89c9",
+          "code": "STEP_EXECUTED",
+          "step": "verification",
+          "mode": "deterministic"
+        },
+        {
+          "event_id": 45,
+          "agent_id": "c51fa86bc438155a3db7677db8f4ddb8dac359ab9e28853ca7d2ca4046c75538",
+          "stage_id": "713b0e53714f4fb0803e591f59371ab5",
+          "code": "STEP_EXECUTED",
+          "step": "verification",
+          "mode": "deterministic"
+        }
+      ],
+      "control": null,
+      "artifacts": [
+        {
+          "id": "4f1f919cb20d43d09447d9ae85de22e3",
+          "stage_id": "8548f4377e86472882489186da0c6bd1",
+          "role": "research",
+          "status": "validated",
+          "sha256": "c12ca80a8abc10e21ad7a68be595a9ecff727fc3b9cfa3eaa9e341e0108f8950"
+        },
+        {
+          "id": "e092350550cc4e7fb36544955be4cec2",
+          "stage_id": "ef1b30945f224423929d324956ea89c9",
+          "role": "review",
+          "status": "rejected",
+          "sha256": "ee4b68c61c8c1b42ebc05567396fcddd4168149dc9db1a8480bfc9796b7fe96e"
+        },
+        {
+          "id": "1c0f6f691b274a16b0f34970a91f0193",
+          "stage_id": "713b0e53714f4fb0803e591f59371ab5",
+          "role": "review",
+          "status": "validated",
+          "sha256": "c516540b567e6a3185554abf76eaf3165f60835e0c7fa91794868a2cd756ae14"
+        },
+        {
+          "id": "50b76d0a62ab4e28894bdd27bbb3a4d7",
+          "stage_id": "e5aa689da0b5410f86d7631c62c8302c",
+          "role": "planner",
+          "status": "validated",
+          "sha256": "672dbc6db4a4c2c09ac6a386be3e1427cbd75fb64cb3020be7d9e03fff2590aa"
+        }
+      ],
+      "detection_ms": 26,
+      "rediscovery_ms": 3,
+      "replacement_accept_ms": 257,
+      "recovery_ms": 366,
+      "workflow_ms": 1328
+    },
+    {
+      "scenario": "exhausted",
+      "mode": "deterministic",
+      "run_id": "19a8b88a21c54906ac184964b184ecf9",
+      "result": "failed",
+      "reason": "RECOVERY_BUDGET_EXHAUSTED",
+      "published": false,
+      "stale_status": null,
+      "fault": {
+        "stage_id": "891efa7abdd04e63915d624aa3167281",
+        "agent_id": "7deca9e4d9342e51a6d68f2bf9a4be846ffab5613aff385b2086a54f159e6d3b",
+        "observed_at": "2026-12-28T06:49:09.522938+00:00"
+      },
+      "recovery": [
+        {
+          "id": 25,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "19a8b88a21c54906ac184964b184ecf9",
+          "target_id": "891efa7abdd04e63915d624aa3167281",
+          "detail": {
+            "code": "RECOVERY_BLOCKED",
+            "role": "research",
+            "reason": "HEARTBEAT_EXPIRED",
+            "assignment_id": "891efa7abdd04e63915d624aa3167281",
+            "agent_id": "7deca9e4d9342e51a6d68f2bf9a4be846ffab5613aff385b2086a54f159e6d3b",
+            "status": "expired",
+            "attempt": 1,
+            "detected_at": "2026-12-28T06:49:12.961053+00:00",
+            "trust_event_id": null,
+            "evidence": {
+              "last_seen": "2026-12-28T06:49:09.509099+00:00",
+              "assignment_deadline": "2026-12-28T06:50:44.519150+00:00"
+            },
+            "workflow_epoch": 0,
+            "deadline": "2026-12-28T06:50:42.973708",
+            "recovery_number": 0,
+            "remaining_total": 0,
+            "remaining_role": 2,
+            "terminal_reason": "RECOVERY_BUDGET_EXHAUSTED"
+          },
+          "created_at": "2026-12-28T06:49:12.976264Z"
+        },
+        {
+          "id": 28,
+          "kind": "run",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "19a8b88a21c54906ac184964b184ecf9",
+          "target_id": "19a8b88a21c54906ac184964b184ecf9",
+          "detail": {
+            "code": "RECOVERY_TERMINATED",
+            "reason": "RECOVERY_BUDGET_EXHAUSTED",
+            "status": "failed"
+          },
+          "created_at": "2026-12-28T06:49:12.987305Z"
+        }
+      ],
+      "decisions": [],
+      "steps": [
+        {
+          "event_id": 19,
+          "agent_id": "724556162483bb80cfa0e2ddd83af25c33a14b8d26926b1f7fff62a9cc3f9c6e",
+          "stage_id": "536b2ced71144e018bc450f5524c3425",
+          "code": "STEP_EXECUTED",
+          "step": "planning",
+          "mode": "deterministic"
+        }
+      ],
+      "control": null,
+      "artifacts": [],
+      "detection_ms": 3453,
+      "rediscovery_ms": null,
+      "replacement_accept_ms": null,
+      "recovery_ms": 7,
+      "workflow_ms": 3969
+    },
+    {
+      "scenario": "unavailable",
+      "mode": "deterministic",
+      "run_id": "d36660683a4c463bb68f4b8de091f673",
+      "result": "failed",
+      "reason": "RECOVERY_NO_ELIGIBLE_REPLACEMENT",
+      "published": false,
+      "stale_status": null,
+      "fault": {
+        "stage_id": "0446f952b5104f088d6b094e414c5636",
+        "agent_id": "3ce11bcf8fe7ff28c3da84391c1305eee09f111a96432d4768c14ba35bcae3a6",
+        "observed_at": "2026-12-28T06:49:17.485913+00:00"
+      },
+      "recovery": [
+        {
+          "id": 27,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "d36660683a4c463bb68f4b8de091f673",
+          "target_id": "0446f952b5104f088d6b094e414c5636",
+          "detail": {
+            "code": "RECOVERY_STARTED",
+            "role": "research",
+            "reason": "HEARTBEAT_EXPIRED",
+            "assignment_id": "0446f952b5104f088d6b094e414c5636",
+            "agent_id": "3ce11bcf8fe7ff28c3da84391c1305eee09f111a96432d4768c14ba35bcae3a6",
+            "status": "expired",
+            "attempt": 1,
+            "detected_at": "2026-12-28T06:49:20.673788+00:00",
+            "trust_event_id": null,
+            "evidence": {
+              "last_seen": "2026-12-28T06:49:17.471969+00:00",
+              "assignment_deadline": "2026-12-28T06:50:52.481961+00:00"
+            },
+            "workflow_epoch": 0,
+            "deadline": "2026-12-28T06:50:50.681784",
+            "recovery_number": 1,
+            "remaining_total": 2,
+            "remaining_role": 1
+          },
+          "created_at": "2026-12-28T06:49:20.682784Z"
+        },
+        {
+          "id": 29,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "d36660683a4c463bb68f4b8de091f673",
+          "target_id": "ee14e303f1b3470090fbf687caa46952",
+          "detail": {
+            "code": "RECOVERY_NO_REPLACEMENT",
+            "decision_id": "89deb33fba114a9e9ff9951ce5d2540e",
+            "role": "research",
+            "attempt": 2,
+            "agent_id": null,
+            "input_artifact_id": null,
+            "replaces_assignment_id": "0446f952b5104f088d6b094e414c5636"
+          },
+          "created_at": "2026-12-28T06:49:20.689787Z"
+        },
+        {
+          "id": 33,
+          "kind": "run",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "d36660683a4c463bb68f4b8de091f673",
+          "target_id": "d36660683a4c463bb68f4b8de091f673",
+          "detail": {
+            "code": "RECOVERY_TERMINATED",
+            "reason": "RECOVERY_NO_ELIGIBLE_REPLACEMENT",
+            "status": "failed"
+          },
+          "created_at": "2026-12-28T06:49:20.697996Z"
+        }
+      ],
+      "decisions": [
+        {
+          "id": "89deb33fba114a9e9ff9951ce5d2540e",
+          "run_id": "d36660683a4c463bb68f4b8de091f673",
+          "stage_id": "ee14e303f1b3470090fbf687caa46952",
+          "role": "research",
+          "capability": "research",
+          "chosen_id": null,
+          "reason": "NO_ELIGIBLE_AGENT",
+          "created_at": "2026-12-28T06:49:20.688786Z",
+          "candidates": [
+            {
+              "agent_id": "25df0eb0a885cf3995c623b2d0a7e62d16fc72d21a8580192e098850e231b847",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH"
+              ]
+            },
+            {
+              "agent_id": "34617e2bf4cf12a6cf7ff8ebdfa0d455dbc78009c13641efe20b559aea8af49a",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH",
+                "SAME_OWNER",
+                "AGENT_BUSY"
+              ]
+            },
+            {
+              "agent_id": "3ce11bcf8fe7ff28c3da84391c1305eee09f111a96432d4768c14ba35bcae3a6",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "PREVIOUS_FAILURE",
+                "PREVIOUS_FAILED_OWNER"
+              ]
+            },
+            {
+              "agent_id": "5c44b82b93ad1e023b0fb5a57b0b2aa28586228e466f8741e86d3cc2e4718a20",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "AGENT_SUSPENDED",
+                "AGENT_OFFLINE"
+              ]
+            },
+            {
+              "agent_id": "a14ea4d9cdaa19e1a65fcca1cf5b8f1a55851ee6c0e2f3682e69b6393fe30c49",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH"
+              ]
+            },
+            {
+              "agent_id": "eefdaa22ef18f4543b8e2f5a48313e551645c86454442c824f0bf8aaea80400c",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "AGENT_SUSPENDED",
+                "AGENT_OFFLINE"
+              ]
+            }
+          ],
+          "requester_id": "34617e2bf4cf12a6cf7ff8ebdfa0d455dbc78009c13641efe20b559aea8af49a",
+          "requester_type": "agent",
+          "discovery_event_id": 28
+        }
+      ],
+      "steps": [
+        {
+          "event_id": 21,
+          "agent_id": "34617e2bf4cf12a6cf7ff8ebdfa0d455dbc78009c13641efe20b559aea8af49a",
+          "stage_id": "60ee149a61df4c4e820194e88f374ac6",
+          "code": "STEP_EXECUTED",
+          "step": "planning",
+          "mode": "deterministic"
+        }
+      ],
+      "control": null,
+      "artifacts": [],
+      "detection_ms": 3197,
+      "rediscovery_ms": null,
+      "replacement_accept_ms": null,
+      "recovery_ms": 14,
+      "workflow_ms": 3391
+    },
+    {
+      "scenario": "stop",
+      "mode": "deterministic",
+      "run_id": "1108be0f19e34614b6f4a216131469b4",
+      "result": "cancelled",
+      "reason": "NETWORK_STOPPED",
+      "published": false,
+      "stale_status": null,
+      "fault": {
+        "stage_id": "30f6bd166064411dbc55fc5602ad4f85",
+        "agent_id": "19f0f0c9560d339f8ecca85a78f1cede6f2f02fb0b0efc0b9723b58a47ff37c0",
+        "observed_at": "2026-12-28T06:49:26.017435+00:00"
+      },
+      "recovery": [
+        {
+          "id": 25,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "1108be0f19e34614b6f4a216131469b4",
+          "target_id": "30f6bd166064411dbc55fc5602ad4f85",
+          "detail": {
+            "code": "RECOVERY_STARTED",
+            "role": "research",
+            "reason": "HEARTBEAT_EXPIRED",
+            "assignment_id": "30f6bd166064411dbc55fc5602ad4f85",
+            "agent_id": "19f0f0c9560d339f8ecca85a78f1cede6f2f02fb0b0efc0b9723b58a47ff37c0",
+            "status": "expired",
+            "attempt": 1,
+            "detected_at": "2026-12-28T06:49:29.288762+00:00",
+            "trust_event_id": null,
+            "evidence": {
+              "last_seen": "2026-12-28T06:49:26.001873+00:00",
+              "assignment_deadline": "2026-12-28T06:51:01.013382+00:00"
+            },
+            "workflow_epoch": 0,
+            "deadline": "2026-12-28T06:50:59.298770",
+            "recovery_number": 1,
+            "remaining_total": 2,
+            "remaining_role": 1
+          },
+          "created_at": "2026-12-28T06:49:29.300773Z"
+        },
+        {
+          "id": 29,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "1108be0f19e34614b6f4a216131469b4",
+          "target_id": "85d892671c8c4c51af502e523fe11233",
+          "detail": {
+            "code": "RECOVERY_REASSIGNED",
+            "decision_id": "a28c95b9871645c09776e01d6587842a",
+            "role": "research",
+            "attempt": 2,
+            "agent_id": "4a914c07ac0314ebd64a6108493a73a897e5fbeb54b7a28008bf997b39c45437",
+            "input_artifact_id": null,
+            "replaces_assignment_id": "30f6bd166064411dbc55fc5602ad4f85"
+          },
+          "created_at": "2026-12-28T06:49:29.306771Z"
+        },
+        {
+          "id": 34,
+          "kind": "run",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "1108be0f19e34614b6f4a216131469b4",
+          "target_id": "1108be0f19e34614b6f4a216131469b4",
+          "detail": {
+            "code": "RECOVERY_TERMINATED",
+            "reason": "NETWORK_STOPPED",
+            "status": "cancelled"
+          },
+          "created_at": "2026-12-28T06:49:29.606537Z"
+        }
+      ],
+      "decisions": [
+        {
+          "id": "a28c95b9871645c09776e01d6587842a",
+          "run_id": "1108be0f19e34614b6f4a216131469b4",
+          "stage_id": "85d892671c8c4c51af502e523fe11233",
+          "role": "research",
+          "capability": "research",
+          "chosen_id": "4a914c07ac0314ebd64a6108493a73a897e5fbeb54b7a28008bf997b39c45437",
+          "reason": "HIGHEST_TRUST_STABLE_ID",
+          "created_at": "2026-12-28T06:49:29.305775Z",
+          "candidates": [
+            {
+              "agent_id": "19f0f0c9560d339f8ecca85a78f1cede6f2f02fb0b0efc0b9723b58a47ff37c0",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "PREVIOUS_FAILURE",
+                "PREVIOUS_FAILED_OWNER"
+              ]
+            },
+            {
+              "agent_id": "4a914c07ac0314ebd64a6108493a73a897e5fbeb54b7a28008bf997b39c45437",
+              "trust_score": 50,
+              "eligible": true,
+              "reasons": []
+            },
+            {
+              "agent_id": "4b600900646ed840c78d937500f49fe87124a8a4b8c1d05bd53436e06327581f",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH"
+              ]
+            },
+            {
+              "agent_id": "6f98d918cda109d5279d40d1a3b62c78bbabe4a582c5292fdf3cc1db20f37e93",
+              "trust_score": 50,
+              "eligible": true,
+              "reasons": []
+            },
+            {
+              "agent_id": "b5907fb8352ae8d9082f5953bff1d7f9f5e3380b1471d645638489009deaf72c",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH",
+                "SAME_OWNER",
+                "AGENT_BUSY"
+              ]
+            },
+            {
+              "agent_id": "d77702e258b3f94ad391f490cb6cf6e78090228df1ddade5f7e0ea53d6d6946f",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH"
+              ]
+            }
+          ],
+          "requester_id": "b5907fb8352ae8d9082f5953bff1d7f9f5e3380b1471d645638489009deaf72c",
+          "requester_type": "agent",
+          "discovery_event_id": 26
+        }
+      ],
+      "steps": [
+        {
+          "event_id": 19,
+          "agent_id": "b5907fb8352ae8d9082f5953bff1d7f9f5e3380b1471d645638489009deaf72c",
+          "stage_id": "f1b4285db3e64c88b44485e3ffa8a3bd",
+          "code": "STEP_EXECUTED",
+          "step": "planning",
+          "mode": "deterministic"
+        }
+      ],
+      "control": {
+        "status": "stopped",
+        "changed": true,
+        "event_id": 35,
+        "cancelled_runs": [
+          "1108be0f19e34614b6f4a216131469b4"
+        ],
+        "epoch": 1
+      },
+      "artifacts": [],
+      "detection_ms": 3283,
+      "rediscovery_ms": 6,
+      "replacement_accept_ms": 240,
+      "recovery_ms": 304,
+      "workflow_ms": 4156
+    },
+    {
+      "scenario": "cancel",
+      "mode": "deterministic",
+      "run_id": "7e8369daccac4d87941de1274312b572",
+      "result": "cancelled",
+      "reason": "OPERATOR_CANCELLED",
+      "published": false,
+      "stale_status": null,
+      "stale_while_running": false,
+      "late_after_control_status": 409,
+      "fault": {
+        "stage_id": "45ee510178d04baf847af4ab28361bb3",
+        "agent_id": "1a4278c78eff242f75c5ba7419f93cd77038decfeb0f0c28e0708606686fb01e",
+        "observed_at": "2026-12-28T06:53:53.041324+00:00"
+      },
+      "recovery": [
+        {
+          "id": 25,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "7e8369daccac4d87941de1274312b572",
+          "target_id": "45ee510178d04baf847af4ab28361bb3",
+          "detail": {
+            "code": "RECOVERY_STARTED",
+            "role": "research",
+            "reason": "HEARTBEAT_EXPIRED",
+            "assignment_id": "45ee510178d04baf847af4ab28361bb3",
+            "agent_id": "1a4278c78eff242f75c5ba7419f93cd77038decfeb0f0c28e0708606686fb01e",
+            "status": "expired",
+            "attempt": 1,
+            "detected_at": "2026-12-28T06:53:56.219889+00:00",
+            "trust_event_id": null,
+            "evidence": {
+              "last_seen": "2026-12-28T06:53:53.028925+00:00",
+              "assignment_deadline": "2026-12-28T06:55:28.037949+00:00"
+            },
+            "workflow_epoch": 0,
+            "deadline": "2026-12-28T06:55:26.226444",
+            "recovery_number": 1,
+            "remaining_total": 2,
+            "remaining_role": 1
+          },
+          "created_at": "2026-12-28T06:53:56.228412Z"
+        },
+        {
+          "id": 29,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "7e8369daccac4d87941de1274312b572",
+          "target_id": "311a7728497f4cf98a1a21f0de6489e5",
+          "detail": {
+            "code": "RECOVERY_REASSIGNED",
+            "decision_id": "f97c8b31d760451ea9a27c1f8f95ab50",
+            "role": "research",
+            "attempt": 2,
+            "agent_id": "aab30547f90482266919997b276f017e914a5e427a805a55ac82105cbe8ff5bf",
+            "input_artifact_id": null,
+            "replaces_assignment_id": "45ee510178d04baf847af4ab28361bb3"
+          },
+          "created_at": "2026-12-28T06:53:56.232411Z"
+        },
+        {
+          "id": 34,
+          "kind": "run",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "7e8369daccac4d87941de1274312b572",
+          "target_id": "7e8369daccac4d87941de1274312b572",
+          "detail": {
+            "code": "RECOVERY_TERMINATED",
+            "reason": "OPERATOR_CANCELLED",
+            "status": "cancelled"
+          },
+          "created_at": "2026-12-28T06:53:56.574849Z"
+        }
+      ],
+      "decisions": [
+        {
+          "id": "f97c8b31d760451ea9a27c1f8f95ab50",
+          "run_id": "7e8369daccac4d87941de1274312b572",
+          "stage_id": "311a7728497f4cf98a1a21f0de6489e5",
+          "role": "research",
+          "capability": "research",
+          "chosen_id": "aab30547f90482266919997b276f017e914a5e427a805a55ac82105cbe8ff5bf",
+          "reason": "HIGHEST_TRUST_STABLE_ID",
+          "created_at": "2026-12-28T06:53:56.231412Z",
+          "candidates": [
+            {
+              "agent_id": "1a4278c78eff242f75c5ba7419f93cd77038decfeb0f0c28e0708606686fb01e",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "PREVIOUS_FAILURE",
+                "PREVIOUS_FAILED_OWNER"
+              ]
+            },
+            {
+              "agent_id": "2099a477dc1da91ac68d3779137ffc389e08b6ba912b9493dd32cc1e45f9ba2e",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH"
+              ]
+            },
+            {
+              "agent_id": "3d5b63b202654116783b39a5b0a63062a5cfbbf0baa5ae79a5d3cb9dc09e98b4",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH"
+              ]
+            },
+            {
+              "agent_id": "7026708f7fd2daf31550046013c73a73b5615cf82f5a74990daa15295a627b21",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH",
+                "SAME_OWNER",
+                "AGENT_BUSY"
+              ]
+            },
+            {
+              "agent_id": "aab30547f90482266919997b276f017e914a5e427a805a55ac82105cbe8ff5bf",
+              "trust_score": 50,
+              "eligible": true,
+              "reasons": []
+            },
+            {
+              "agent_id": "e375e338626faf1139462ceea8a3d218b21b83ee9e0371334a3b795772ea2036",
+              "trust_score": 50,
+              "eligible": true,
+              "reasons": []
+            }
+          ],
+          "requester_id": "7026708f7fd2daf31550046013c73a73b5615cf82f5a74990daa15295a627b21",
+          "requester_type": "agent",
+          "discovery_event_id": 26
+        }
+      ],
+      "steps": [
+        {
+          "event_id": 19,
+          "agent_id": "7026708f7fd2daf31550046013c73a73b5615cf82f5a74990daa15295a627b21",
+          "stage_id": "42b1a87fa6694c2e961a842f8be64ad0",
+          "code": "STEP_EXECUTED",
+          "step": "planning",
+          "mode": "deterministic"
+        }
+      ],
+      "control": {
+        "status": "cancelled",
+        "changed": true,
+        "event_id": 35,
+        "cancelled_runs": [
+          "7e8369daccac4d87941de1274312b572"
+        ],
+        "epoch": null
+      },
+      "artifacts": [],
+      "detection_ms": 3187,
+      "rediscovery_ms": 4,
+      "replacement_accept_ms": 290,
+      "recovery_ms": 345,
+      "workflow_ms": 4078
+    }
+  ],
+  "ollama": [
+    {
+      "scenario": "research_exit",
+      "mode": "ollama",
+      "run_id": "1459dd1ae6ce4add9876ecf9de38cfe8",
+      "result": "completed",
+      "reason": null,
+      "published": true,
+      "stale_status": 409,
+      "stale_while_running": true,
+      "fault": {
+        "stage_id": "4a517ca7d94743868c4c282209b9a56c",
+        "agent_id": "4d9dd42395725f9a15938afc06e8ab722ae7c9109096ba897785d725469c0f56",
+        "observed_at": "2026-12-28T06:50:07.517598+00:00"
+      },
+      "recovery": [
+        {
+          "id": 26,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "1459dd1ae6ce4add9876ecf9de38cfe8",
+          "target_id": "4a517ca7d94743868c4c282209b9a56c",
+          "detail": {
+            "code": "RECOVERY_STARTED",
+            "role": "research",
+            "reason": "HEARTBEAT_EXPIRED",
+            "assignment_id": "4a517ca7d94743868c4c282209b9a56c",
+            "agent_id": "4d9dd42395725f9a15938afc06e8ab722ae7c9109096ba897785d725469c0f56",
+            "status": "expired",
+            "attempt": 1,
+            "detected_at": "2026-12-28T06:50:10.512142+00:00",
+            "trust_event_id": null,
+            "evidence": {
+              "last_seen": "2026-12-28T06:50:07.500903+00:00",
+              "assignment_deadline": "2026-12-28T06:51:42.513584+00:00"
+            },
+            "workflow_epoch": 0,
+            "deadline": "2026-12-28T06:51:40.518667",
+            "recovery_number": 1,
+            "remaining_total": 2,
+            "remaining_role": 1
+          },
+          "created_at": "2026-12-28T06:50:10.519667Z"
+        },
+        {
+          "id": 30,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "1459dd1ae6ce4add9876ecf9de38cfe8",
+          "target_id": "083e9043516242968fccf55ad7615f97",
+          "detail": {
+            "code": "RECOVERY_REASSIGNED",
+            "decision_id": "fb55e9469c214b61864a6eab8b01e84d",
+            "role": "research",
+            "attempt": 2,
+            "agent_id": "4e5be3b2c9f9686582ccdb3b8f921557717b04265abd40fedae9dafc49262ec7",
+            "input_artifact_id": null,
+            "replaces_assignment_id": "4a517ca7d94743868c4c282209b9a56c"
+          },
+          "created_at": "2026-12-28T06:50:10.524780Z"
+        },
+        {
+          "id": 46,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "1459dd1ae6ce4add9876ecf9de38cfe8",
+          "target_id": "083e9043516242968fccf55ad7615f97",
+          "detail": {
+            "code": "RECOVERY_ATTEMPT_RESULT",
+            "role": "research",
+            "attempt": 2,
+            "agent_id": "4e5be3b2c9f9686582ccdb3b8f921557717b04265abd40fedae9dafc49262ec7",
+            "artifact_id": "1d68e4264c7c4cbe851f18f86954cbae",
+            "passed": true,
+            "status": "validated"
+          },
+          "created_at": "2026-12-28T06:50:16.205678Z"
+        },
+        {
+          "id": 55,
+          "kind": "run",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "1459dd1ae6ce4add9876ecf9de38cfe8",
+          "target_id": "b5fda1574e3a4fcf8b75a40ea8d59c7f",
+          "detail": {
+            "code": "RECOVERY_VERIFIED",
+            "research_artifact_id": "1d68e4264c7c4cbe851f18f86954cbae",
+            "review_artifact_id": "8d7d69189a2a4a0a97893b575647159e",
+            "final_artifact_id": "8cbff2e05d054a70b99c48e8eecf2021"
+          },
+          "created_at": "2026-12-28T06:50:16.549606Z"
+        }
+      ],
+      "decisions": [
+        {
+          "id": "fb55e9469c214b61864a6eab8b01e84d",
+          "run_id": "1459dd1ae6ce4add9876ecf9de38cfe8",
+          "stage_id": "083e9043516242968fccf55ad7615f97",
+          "role": "research",
+          "capability": "research",
+          "chosen_id": "4e5be3b2c9f9686582ccdb3b8f921557717b04265abd40fedae9dafc49262ec7",
+          "reason": "HIGHEST_TRUST_STABLE_ID",
+          "created_at": "2026-12-28T06:50:10.524780Z",
+          "candidates": [
+            {
+              "agent_id": "04ce823a1f3963fb3d6868181e338abddba1dd0d010281a1388fe2dd7bb25be1",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH"
+              ]
+            },
+            {
+              "agent_id": "4d9dd42395725f9a15938afc06e8ab722ae7c9109096ba897785d725469c0f56",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "PREVIOUS_FAILURE",
+                "PREVIOUS_FAILED_OWNER"
+              ]
+            },
+            {
+              "agent_id": "4e5be3b2c9f9686582ccdb3b8f921557717b04265abd40fedae9dafc49262ec7",
+              "trust_score": 50,
+              "eligible": true,
+              "reasons": []
+            },
+            {
+              "agent_id": "60ab869fa09e8eb3703c550cddc8d39a47c11f642c35ed1f754012d8f92e8694",
+              "trust_score": 50,
+              "eligible": true,
+              "reasons": []
+            },
+            {
+              "agent_id": "703eabc7f33a302b643fd6f93a9ce5d65f8c3ef890b107f022f3e1bcd6456e91",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH",
+                "SAME_OWNER",
+                "AGENT_BUSY"
+              ]
+            },
+            {
+              "agent_id": "c1b530fb69a38caec9f8a9ee33c7116deac35e6cef95e65140401c9a56dab56d",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH"
+              ]
+            }
+          ],
+          "requester_id": "703eabc7f33a302b643fd6f93a9ce5d65f8c3ef890b107f022f3e1bcd6456e91",
+          "requester_type": "agent",
+          "discovery_event_id": 27
+        }
+      ],
+      "steps": [
+        {
+          "event_id": 20,
+          "agent_id": "703eabc7f33a302b643fd6f93a9ce5d65f8c3ef890b107f022f3e1bcd6456e91",
+          "stage_id": "b5fda1574e3a4fcf8b75a40ea8d59c7f",
+          "code": "STEP_EXECUTED",
+          "step": "planning",
+          "mode": "llm",
+          "model": "qwen3:4b",
+          "attempts": [
+            {
+              "outcome": "accepted",
+              "elapsed_ms": 1250,
+              "load_ms": 186
+            }
+          ],
+          "plan": {
+            "case_id": "case-a",
+            "stages": [
+              "research",
+              "review"
+            ],
+            "focus_company_id": "cedar"
+          }
+        },
+        {
+          "event_id": 35,
+          "agent_id": "4e5be3b2c9f9686582ccdb3b8f921557717b04265abd40fedae9dafc49262ec7",
+          "stage_id": "083e9043516242968fccf55ad7615f97",
+          "code": "STEP_EXECUTED",
+          "step": "extraction",
+          "mode": "llm",
+          "model": "qwen3:4b",
+          "attempts": [
+            {
+              "outcome": "accepted",
+              "elapsed_ms": 3266,
+              "load_ms": 321
+            }
+          ]
+        },
+        {
+          "event_id": 43,
+          "agent_id": "04ce823a1f3963fb3d6868181e338abddba1dd0d010281a1388fe2dd7bb25be1",
+          "stage_id": "acd349e148d844469a5f1c200d7f32dc",
+          "code": "STEP_EXECUTED",
+          "step": "verification",
+          "mode": "llm",
+          "model": "qwen3:4b",
+          "attempts": [
+            {
+              "outcome": "accepted",
+              "elapsed_ms": 1500,
+              "load_ms": 325
+            }
+          ]
+        }
+      ],
+      "control": null,
+      "artifacts": [
+        {
+          "id": "1d68e4264c7c4cbe851f18f86954cbae",
+          "stage_id": "083e9043516242968fccf55ad7615f97",
+          "role": "research",
+          "status": "validated",
+          "sha256": "c12ca80a8abc10e21ad7a68be595a9ecff727fc3b9cfa3eaa9e341e0108f8950"
+        },
+        {
+          "id": "8d7d69189a2a4a0a97893b575647159e",
+          "stage_id": "acd349e148d844469a5f1c200d7f32dc",
+          "role": "review",
+          "status": "validated",
+          "sha256": "2d2c2af65bd7252e48c96e9a0be4e89ec23c9ee5982ca611800ca2d5ef9c0630"
+        },
+        {
+          "id": "8cbff2e05d054a70b99c48e8eecf2021",
+          "stage_id": "b5fda1574e3a4fcf8b75a40ea8d59c7f",
+          "role": "planner",
+          "status": "validated",
+          "sha256": "20da66db1d958361df9b1b2c8519ed5578dc4d461beffe5963c575326508fd7d"
+        }
+      ],
+      "detection_ms": 3002,
+      "rediscovery_ms": 5,
+      "replacement_accept_ms": 167,
+      "recovery_ms": 6028,
+      "workflow_ms": 10969
+    },
+    {
+      "scenario": "review_exit",
+      "mode": "ollama",
+      "run_id": "63b4eb4c6a45484a8d6d99e525a75122",
+      "result": "completed",
+      "reason": null,
+      "published": true,
+      "stale_status": null,
+      "stale_while_running": false,
+      "fault": {
+        "stage_id": "92658e13987f465bac9ef9828198e626",
+        "agent_id": "315a79553355b9eb50e270cd437a14b6983cfc38662cca0eb3b83724732d4d2b",
+        "observed_at": "2026-12-28T06:50:27.105722+00:00"
+      },
+      "recovery": [
+        {
+          "id": 34,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "63b4eb4c6a45484a8d6d99e525a75122",
+          "target_id": "92658e13987f465bac9ef9828198e626",
+          "detail": {
+            "code": "RECOVERY_STARTED",
+            "role": "review",
+            "reason": "HEARTBEAT_EXPIRED",
+            "assignment_id": "92658e13987f465bac9ef9828198e626",
+            "agent_id": "315a79553355b9eb50e270cd437a14b6983cfc38662cca0eb3b83724732d4d2b",
+            "status": "expired",
+            "attempt": 1,
+            "detected_at": "2026-12-28T06:50:30.253684+00:00",
+            "trust_event_id": null,
+            "evidence": {
+              "last_seen": "2026-12-28T06:50:27.089212+00:00",
+              "assignment_deadline": "2026-12-28T06:52:02.100724+00:00"
+            },
+            "workflow_epoch": 0,
+            "deadline": "2026-12-28T06:52:00.258698",
+            "recovery_number": 1,
+            "remaining_total": 2,
+            "remaining_role": 1
+          },
+          "created_at": "2026-12-28T06:50:30.259699Z"
+        },
+        {
+          "id": 38,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "63b4eb4c6a45484a8d6d99e525a75122",
+          "target_id": "a3aeb6fe42b14a9092ba346009ab3f9b",
+          "detail": {
+            "code": "RECOVERY_REASSIGNED",
+            "decision_id": "93a62da2cce14523b31a269503e15996",
+            "role": "review",
+            "attempt": 2,
+            "agent_id": "b724ba4def8ffbd0746bd116961f28ab27f4b0bdc2f3d40c67910a407840312f",
+            "input_artifact_id": "b2bac7ba2bea4baba7f07f0835255547",
+            "replaces_assignment_id": "92658e13987f465bac9ef9828198e626"
+          },
+          "created_at": "2026-12-28T06:50:30.267242Z"
+        },
+        {
+          "id": 45,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "63b4eb4c6a45484a8d6d99e525a75122",
+          "target_id": "a3aeb6fe42b14a9092ba346009ab3f9b",
+          "detail": {
+            "code": "RECOVERY_ATTEMPT_RESULT",
+            "role": "review",
+            "attempt": 2,
+            "agent_id": "b724ba4def8ffbd0746bd116961f28ab27f4b0bdc2f3d40c67910a407840312f",
+            "artifact_id": "7fb08f494b4646a68faf570d29f06e03",
+            "passed": true,
+            "status": "validated"
+          },
+          "created_at": "2026-12-28T06:50:32.339451Z"
+        },
+        {
+          "id": 53,
+          "kind": "run",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "63b4eb4c6a45484a8d6d99e525a75122",
+          "target_id": "35501c59c422440faef3bd962c90fbfa",
+          "detail": {
+            "code": "RECOVERY_VERIFIED",
+            "research_artifact_id": "b2bac7ba2bea4baba7f07f0835255547",
+            "review_artifact_id": "7fb08f494b4646a68faf570d29f06e03",
+            "final_artifact_id": "55bd52d457ec4fd9af303699d6e8fdac"
+          },
+          "created_at": "2026-12-28T06:50:32.479014Z"
+        }
+      ],
+      "decisions": [
+        {
+          "id": "93a62da2cce14523b31a269503e15996",
+          "run_id": "63b4eb4c6a45484a8d6d99e525a75122",
+          "stage_id": "a3aeb6fe42b14a9092ba346009ab3f9b",
+          "role": "review",
+          "capability": "fact_check",
+          "chosen_id": "b724ba4def8ffbd0746bd116961f28ab27f4b0bdc2f3d40c67910a407840312f",
+          "reason": "HIGHEST_TRUST_STABLE_ID",
+          "created_at": "2026-12-28T06:50:30.266243Z",
+          "candidates": [
+            {
+              "agent_id": "021a4f67d2b98bed16cfca77d4271ae83ee476bbb1f02253cd7966c68f712d0e",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH",
+                "SAME_OWNER",
+                "AGENT_BUSY"
+              ]
+            },
+            {
+              "agent_id": "315a79553355b9eb50e270cd437a14b6983cfc38662cca0eb3b83724732d4d2b",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "PREVIOUS_FAILURE",
+                "PREVIOUS_FAILED_OWNER"
+              ]
+            },
+            {
+              "agent_id": "6d146c1f6e468bce7a1b91cb985aac4e77941e20faf71e222dae7d3e0d22feb1",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH",
+                "SAME_OWNER",
+                "AGENT_BUSY"
+              ]
+            },
+            {
+              "agent_id": "8b814a715a5a5b4c442eca22bb5be8f7b2269d93213ea6aef8a0c3c15cdc35de",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH"
+              ]
+            },
+            {
+              "agent_id": "b724ba4def8ffbd0746bd116961f28ab27f4b0bdc2f3d40c67910a407840312f",
+              "trust_score": 50,
+              "eligible": true,
+              "reasons": []
+            },
+            {
+              "agent_id": "d681be13a9f26d4c70c5b507470e7b9e888467f067bbcf885f1793a9ca93e420",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH"
+              ]
+            }
+          ],
+          "requester_id": "021a4f67d2b98bed16cfca77d4271ae83ee476bbb1f02253cd7966c68f712d0e",
+          "requester_type": "agent",
+          "discovery_event_id": 35
+        }
+      ],
+      "steps": [
+        {
+          "event_id": 20,
+          "agent_id": "021a4f67d2b98bed16cfca77d4271ae83ee476bbb1f02253cd7966c68f712d0e",
+          "stage_id": "35501c59c422440faef3bd962c90fbfa",
+          "code": "STEP_EXECUTED",
+          "step": "planning",
+          "mode": "llm",
+          "model": "qwen3:4b",
+          "attempts": [
+            {
+              "outcome": "accepted",
+              "elapsed_ms": 1562,
+              "load_ms": 317
+            }
+          ],
+          "plan": {
+            "case_id": "case-a",
+            "stages": [
+              "research",
+              "review"
+            ],
+            "focus_company_id": "cedar"
+          }
+        },
+        {
+          "event_id": 27,
+          "agent_id": "6d146c1f6e468bce7a1b91cb985aac4e77941e20faf71e222dae7d3e0d22feb1",
+          "stage_id": "ec71c580dfa84902a7868c6d8d9a069a",
+          "code": "STEP_EXECUTED",
+          "step": "extraction",
+          "mode": "llm",
+          "model": "qwen3:4b",
+          "attempts": [
+            {
+              "outcome": "accepted",
+              "elapsed_ms": 3125,
+              "load_ms": 334
+            }
+          ]
+        },
+        {
+          "event_id": 41,
+          "agent_id": "b724ba4def8ffbd0746bd116961f28ab27f4b0bdc2f3d40c67910a407840312f",
+          "stage_id": "a3aeb6fe42b14a9092ba346009ab3f9b",
+          "code": "STEP_EXECUTED",
+          "step": "verification",
+          "mode": "llm",
+          "model": "qwen3:4b",
+          "attempts": [
+            {
+              "outcome": "accepted",
+              "elapsed_ms": 1672,
+              "load_ms": 350
+            }
+          ]
+        }
+      ],
+      "control": null,
+      "artifacts": [
+        {
+          "id": "b2bac7ba2bea4baba7f07f0835255547",
+          "stage_id": "ec71c580dfa84902a7868c6d8d9a069a",
+          "role": "research",
+          "status": "validated",
+          "sha256": "c12ca80a8abc10e21ad7a68be595a9ecff727fc3b9cfa3eaa9e341e0108f8950"
+        },
+        {
+          "id": "7fb08f494b4646a68faf570d29f06e03",
+          "stage_id": "a3aeb6fe42b14a9092ba346009ab3f9b",
+          "role": "review",
+          "status": "validated",
+          "sha256": "0514ea8d3ab5dad63d8b1a4d61f636e43edefe8ba2dceff6add92e6e5aa0ad0d"
+        },
+        {
+          "id": "55bd52d457ec4fd9af303699d6e8fdac",
+          "stage_id": "35501c59c422440faef3bd962c90fbfa",
+          "role": "planner",
+          "status": "validated",
+          "sha256": "98bac8ea21979660a2d7571403e8d2c2f75b8db45a10b3ff39f2c18b32b5aaa6"
+        }
+      ],
+      "detection_ms": 3154,
+      "rediscovery_ms": 8,
+      "replacement_accept_ms": 207,
+      "recovery_ms": 2218,
+      "workflow_ms": 11625
+    },
+    {
+      "scenario": "incorrect_research",
+      "mode": "ollama",
+      "run_id": "4767f59fa8bd46839db87897c5718b6f",
+      "result": "completed",
+      "reason": null,
+      "published": true,
+      "stale_status": null,
+      "stale_while_running": false,
+      "fault": {
+        "stage_id": "e5bc95befa0141319d1fc78d5bdc2f45",
+        "agent_id": "28f5db364aab313d8151fd901de8ec611705afd159efd36033ccbc24206bac80",
+        "observed_at": "2026-12-28T06:50:42.011692+00:00"
+      },
+      "recovery": [
+        {
+          "id": 42,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "4767f59fa8bd46839db87897c5718b6f",
+          "target_id": "e5bc95befa0141319d1fc78d5bdc2f45",
+          "detail": {
+            "code": "RECOVERY_STARTED",
+            "role": "research",
+            "reason": "INCORRECT_RESEARCH",
+            "assignment_id": "e5bc95befa0141319d1fc78d5bdc2f45",
+            "agent_id": "28f5db364aab313d8151fd901de8ec611705afd159efd36033ccbc24206bac80",
+            "status": "rejected",
+            "attempt": 1,
+            "detected_at": "2026-12-28T06:50:44.200016+00:00",
+            "trust_event_id": "75fa6bf25bc4407b8b0a3c94ad567224",
+            "evidence": {
+              "artifact_id": "82242196434942d087ee4dd6a024c0ed",
+              "sha256": "14e908de6ea14aeff1fd8149e2b3ee44b958d7c02aad768ba8605eecee6b0026",
+              "failed_checks": [
+                "WRONG_VALUE"
+              ]
+            },
+            "workflow_epoch": 0,
+            "deadline": "2026-12-28T06:52:14.200016",
+            "recovery_number": 1,
+            "remaining_total": 2,
+            "remaining_role": 1
+          },
+          "created_at": "2026-12-28T06:50:44.200016Z"
+        },
+        {
+          "id": 46,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "4767f59fa8bd46839db87897c5718b6f",
+          "target_id": "d56493f6d57b40c3a0662939553416b1",
+          "detail": {
+            "code": "RECOVERY_REASSIGNED",
+            "decision_id": "8520e8410df34a99932e5d1340657532",
+            "role": "research",
+            "attempt": 2,
+            "agent_id": "773d37a6ae6f613ba14a99c1ac39c81af041045b89787fa050e5a769263ef6c5",
+            "input_artifact_id": null,
+            "replaces_assignment_id": "e5bc95befa0141319d1fc78d5bdc2f45"
+          },
+          "created_at": "2026-12-28T06:50:44.204957Z"
+        },
+        {
+          "id": 54,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "4767f59fa8bd46839db87897c5718b6f",
+          "target_id": "debdad15b0194faaa7591f4e7d9236c1",
+          "detail": {
+            "code": "RECOVERY_REASSIGNED",
+            "decision_id": "83dcb779884745b49516eeb6911381e3",
+            "role": "review",
+            "attempt": 2,
+            "agent_id": "52b5ff3157c0b7b21104ec3951494e5904adf8d63d53e83cf345a0d961bd15e1",
+            "input_artifact_id": "0dd244118d8b4ae882069a0d517e3a94",
+            "replaces_assignment_id": "76bf4ab8bf37465b99ff949d4c0a9d2e"
+          },
+          "created_at": "2026-12-28T06:50:47.549784Z"
+        },
+        {
+          "id": 60,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "4767f59fa8bd46839db87897c5718b6f",
+          "target_id": "d56493f6d57b40c3a0662939553416b1",
+          "detail": {
+            "code": "RECOVERY_ATTEMPT_RESULT",
+            "role": "research",
+            "attempt": 2,
+            "agent_id": "773d37a6ae6f613ba14a99c1ac39c81af041045b89787fa050e5a769263ef6c5",
+            "artifact_id": "0dd244118d8b4ae882069a0d517e3a94",
+            "passed": true,
+            "status": "validated"
+          },
+          "created_at": "2026-12-28T06:50:49.397231Z"
+        },
+        {
+          "id": 62,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "4767f59fa8bd46839db87897c5718b6f",
+          "target_id": "debdad15b0194faaa7591f4e7d9236c1",
+          "detail": {
+            "code": "RECOVERY_ATTEMPT_RESULT",
+            "role": "review",
+            "attempt": 2,
+            "agent_id": "52b5ff3157c0b7b21104ec3951494e5904adf8d63d53e83cf345a0d961bd15e1",
+            "artifact_id": "afab83661c7b45afb4d0ab7b213fed0f",
+            "passed": true,
+            "status": "validated"
+          },
+          "created_at": "2026-12-28T06:50:49.399230Z"
+        },
+        {
+          "id": 70,
+          "kind": "run",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "4767f59fa8bd46839db87897c5718b6f",
+          "target_id": "782f736d88bb4f5681e352e32a367e78",
+          "detail": {
+            "code": "RECOVERY_VERIFIED",
+            "research_artifact_id": "0dd244118d8b4ae882069a0d517e3a94",
+            "review_artifact_id": "afab83661c7b45afb4d0ab7b213fed0f",
+            "final_artifact_id": "a756404c1b7d49dcba89f1f3128f62bf"
+          },
+          "created_at": "2026-12-28T06:50:49.533781Z"
+        }
+      ],
+      "decisions": [
+        {
+          "id": "8520e8410df34a99932e5d1340657532",
+          "run_id": "4767f59fa8bd46839db87897c5718b6f",
+          "stage_id": "d56493f6d57b40c3a0662939553416b1",
+          "role": "research",
+          "capability": "research",
+          "chosen_id": "773d37a6ae6f613ba14a99c1ac39c81af041045b89787fa050e5a769263ef6c5",
+          "reason": "HIGHEST_TRUST_STABLE_ID",
+          "created_at": "2026-12-28T06:50:44.204957Z",
+          "candidates": [
+            {
+              "agent_id": "52b5ff3157c0b7b21104ec3951494e5904adf8d63d53e83cf345a0d961bd15e1",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH"
+              ]
+            },
+            {
+              "agent_id": "696d3348f0f515420e93f78da02ff1188cf48588e4857dbe612fb2a2e6375c1d",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH",
+                "SAME_OWNER",
+                "AGENT_BUSY"
+              ]
+            },
+            {
+              "agent_id": "773d37a6ae6f613ba14a99c1ac39c81af041045b89787fa050e5a769263ef6c5",
+              "trust_score": 50,
+              "eligible": true,
+              "reasons": []
+            },
+            {
+              "agent_id": "8b2f136cf45ed167054af574d448c058619522fe75d2207e453f0a8d20e8d0f4",
+              "trust_score": 50,
+              "eligible": true,
+              "reasons": []
+            },
+            {
+              "agent_id": "28f5db364aab313d8151fd901de8ec611705afd159efd36033ccbc24206bac80",
+              "trust_score": 40,
+              "eligible": false,
+              "reasons": [
+                "PREVIOUS_FAILURE",
+                "PREVIOUS_FAILED_OWNER"
+              ]
+            },
+            {
+              "agent_id": "361e3b3b7b157d7fcd2d0e3965be9a530f4b43ca8b0dd621f4c0c69024bd3c81",
+              "trust_score": 40,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH",
+                "PREVIOUS_FAILURE"
+              ]
+            }
+          ],
+          "requester_id": "696d3348f0f515420e93f78da02ff1188cf48588e4857dbe612fb2a2e6375c1d",
+          "requester_type": "agent",
+          "discovery_event_id": 43
+        },
+        {
+          "id": "83dcb779884745b49516eeb6911381e3",
+          "run_id": "4767f59fa8bd46839db87897c5718b6f",
+          "stage_id": "debdad15b0194faaa7591f4e7d9236c1",
+          "role": "review",
+          "capability": "fact_check",
+          "chosen_id": "52b5ff3157c0b7b21104ec3951494e5904adf8d63d53e83cf345a0d961bd15e1",
+          "reason": "HIGHEST_TRUST_STABLE_ID",
+          "created_at": "2026-12-28T06:50:47.548787Z",
+          "candidates": [
+            {
+              "agent_id": "52b5ff3157c0b7b21104ec3951494e5904adf8d63d53e83cf345a0d961bd15e1",
+              "trust_score": 50,
+              "eligible": true,
+              "reasons": []
+            },
+            {
+              "agent_id": "696d3348f0f515420e93f78da02ff1188cf48588e4857dbe612fb2a2e6375c1d",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH",
+                "SAME_OWNER",
+                "AGENT_BUSY"
+              ]
+            },
+            {
+              "agent_id": "773d37a6ae6f613ba14a99c1ac39c81af041045b89787fa050e5a769263ef6c5",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH",
+                "SAME_OWNER",
+                "AGENT_BUSY"
+              ]
+            },
+            {
+              "agent_id": "8b2f136cf45ed167054af574d448c058619522fe75d2207e453f0a8d20e8d0f4",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH"
+              ]
+            },
+            {
+              "agent_id": "28f5db364aab313d8151fd901de8ec611705afd159efd36033ccbc24206bac80",
+              "trust_score": 40,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH",
+                "PREVIOUS_FAILURE"
+              ]
+            },
+            {
+              "agent_id": "361e3b3b7b157d7fcd2d0e3965be9a530f4b43ca8b0dd621f4c0c69024bd3c81",
+              "trust_score": 40,
+              "eligible": false,
+              "reasons": [
+                "PREVIOUS_FAILURE",
+                "PREVIOUS_FAILED_OWNER"
+              ]
+            }
+          ],
+          "requester_id": "696d3348f0f515420e93f78da02ff1188cf48588e4857dbe612fb2a2e6375c1d",
+          "requester_type": "agent",
+          "discovery_event_id": 51
+        }
+      ],
+      "steps": [
+        {
+          "event_id": 20,
+          "agent_id": "696d3348f0f515420e93f78da02ff1188cf48588e4857dbe612fb2a2e6375c1d",
+          "stage_id": "782f736d88bb4f5681e352e32a367e78",
+          "code": "STEP_EXECUTED",
+          "step": "planning",
+          "mode": "llm",
+          "model": "qwen3:4b",
+          "attempts": [
+            {
+              "outcome": "accepted",
+              "elapsed_ms": 1641,
+              "load_ms": 350
+            }
+          ],
+          "plan": {
+            "case_id": "case-a",
+            "stages": [
+              "research",
+              "review"
+            ],
+            "focus_company_id": "cedar"
+          }
+        },
+        {
+          "event_id": 27,
+          "agent_id": "28f5db364aab313d8151fd901de8ec611705afd159efd36033ccbc24206bac80",
+          "stage_id": "e5bc95befa0141319d1fc78d5bdc2f45",
+          "code": "STEP_EXECUTED",
+          "step": "extraction",
+          "mode": "llm",
+          "model": "qwen3:4b",
+          "attempts": [
+            {
+              "outcome": "accepted",
+              "elapsed_ms": 3110,
+              "load_ms": 342
+            }
+          ]
+        },
+        {
+          "event_id": 35,
+          "agent_id": "361e3b3b7b157d7fcd2d0e3965be9a530f4b43ca8b0dd621f4c0c69024bd3c81",
+          "stage_id": "76bf4ab8bf37465b99ff949d4c0a9d2e",
+          "code": "STEP_EXECUTED",
+          "step": "verification",
+          "mode": "llm",
+          "model": "qwen3:4b",
+          "attempts": [
+            {
+              "outcome": "accepted",
+              "elapsed_ms": 1484,
+              "load_ms": 330
+            }
+          ]
+        },
+        {
+          "event_id": 49,
+          "agent_id": "773d37a6ae6f613ba14a99c1ac39c81af041045b89787fa050e5a769263ef6c5",
+          "stage_id": "d56493f6d57b40c3a0662939553416b1",
+          "code": "STEP_EXECUTED",
+          "step": "extraction",
+          "mode": "llm",
+          "model": "qwen3:4b",
+          "attempts": [
+            {
+              "outcome": "accepted",
+              "elapsed_ms": 3094,
+              "load_ms": 323
+            }
+          ]
+        },
+        {
+          "event_id": 57,
+          "agent_id": "52b5ff3157c0b7b21104ec3951494e5904adf8d63d53e83cf345a0d961bd15e1",
+          "stage_id": "debdad15b0194faaa7591f4e7d9236c1",
+          "code": "STEP_EXECUTED",
+          "step": "verification",
+          "mode": "llm",
+          "model": "qwen3:4b",
+          "attempts": [
+            {
+              "outcome": "accepted",
+              "elapsed_ms": 1485,
+              "load_ms": 324
+            }
+          ]
+        }
+      ],
+      "control": null,
+      "artifacts": [
+        {
+          "id": "82242196434942d087ee4dd6a024c0ed",
+          "stage_id": "e5bc95befa0141319d1fc78d5bdc2f45",
+          "role": "research",
+          "status": "rejected",
+          "sha256": "14e908de6ea14aeff1fd8149e2b3ee44b958d7c02aad768ba8605eecee6b0026"
+        },
+        {
+          "id": "9ac700f1b598425f80c0c0136033fb53",
+          "stage_id": "76bf4ab8bf37465b99ff949d4c0a9d2e",
+          "role": "review",
+          "status": "rejected",
+          "sha256": "484db0b69765391b6709f49a8621e0dce3d4ae8fccc699760d28e5ce8b98fe1e"
+        },
+        {
+          "id": "0dd244118d8b4ae882069a0d517e3a94",
+          "stage_id": "d56493f6d57b40c3a0662939553416b1",
+          "role": "research",
+          "status": "validated",
+          "sha256": "c12ca80a8abc10e21ad7a68be595a9ecff727fc3b9cfa3eaa9e341e0108f8950"
+        },
+        {
+          "id": "afab83661c7b45afb4d0ab7b213fed0f",
+          "stage_id": "debdad15b0194faaa7591f4e7d9236c1",
+          "role": "review",
+          "status": "validated",
+          "sha256": "0034ac078c83d4af559dcb1a4b9ffe625f88960a75905f957320af1411e8eb81"
+        },
+        {
+          "id": "a756404c1b7d49dcba89f1f3128f62bf",
+          "stage_id": "782f736d88bb4f5681e352e32a367e78",
+          "role": "planner",
+          "status": "validated",
+          "sha256": "a624d2b80411f66a66752e4e77e0cb81a1f6c7efa7f32e22ba28a74aef7eb78b"
+        }
+      ],
+      "detection_ms": 2188,
+      "rediscovery_ms": 5,
+      "replacement_accept_ms": 51,
+      "recovery_ms": 5332,
+      "workflow_ms": 13000
+    },
+    {
+      "scenario": "stop",
+      "mode": "ollama",
+      "run_id": "3a456d2c7d8d4ba583dc5cb5d990afa3",
+      "result": "cancelled",
+      "reason": "NETWORK_STOPPED",
+      "published": false,
+      "stale_status": null,
+      "stale_while_running": false,
+      "late_after_control_status": 409,
+      "fault": {
+        "stage_id": "97666eb190994ed995d9f66d0611d123",
+        "agent_id": "31f732edee0e956d81a96cf3808314630b4d556bcc5ab3177a22efb5286c1176",
+        "observed_at": "2026-12-28T06:53:55.285947+00:00"
+      },
+      "recovery": [
+        {
+          "id": 26,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "3a456d2c7d8d4ba583dc5cb5d990afa3",
+          "target_id": "97666eb190994ed995d9f66d0611d123",
+          "detail": {
+            "code": "RECOVERY_STARTED",
+            "role": "research",
+            "reason": "HEARTBEAT_EXPIRED",
+            "assignment_id": "97666eb190994ed995d9f66d0611d123",
+            "agent_id": "31f732edee0e956d81a96cf3808314630b4d556bcc5ab3177a22efb5286c1176",
+            "status": "expired",
+            "attempt": 1,
+            "detected_at": "2026-12-28T06:53:58.687377+00:00",
+            "trust_event_id": null,
+            "evidence": {
+              "last_seen": "2026-12-28T06:53:55.271709+00:00",
+              "assignment_deadline": "2026-12-28T06:55:30.280811+00:00"
+            },
+            "workflow_epoch": 0,
+            "deadline": "2026-12-28T06:55:28.694391",
+            "recovery_number": 1,
+            "remaining_total": 2,
+            "remaining_role": 1
+          },
+          "created_at": "2026-12-28T06:53:58.695383Z"
+        },
+        {
+          "id": 30,
+          "kind": "stage",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "3a456d2c7d8d4ba583dc5cb5d990afa3",
+          "target_id": "aaaf76c3134f45958bbbd32558720d76",
+          "detail": {
+            "code": "RECOVERY_REASSIGNED",
+            "decision_id": "dc691ba1f3bf47768b32b74f032bd50f",
+            "role": "research",
+            "attempt": 2,
+            "agent_id": "89a1503b1e4c99e6f2567d28f2d67d80db590386de68357d70ccd9c9fa321bce",
+            "input_artifact_id": null,
+            "replaces_assignment_id": "97666eb190994ed995d9f66d0611d123"
+          },
+          "created_at": "2026-12-28T06:53:58.698368Z"
+        },
+        {
+          "id": 36,
+          "kind": "run",
+          "actor_id": null,
+          "actor_type": "server",
+          "run_id": "3a456d2c7d8d4ba583dc5cb5d990afa3",
+          "target_id": "3a456d2c7d8d4ba583dc5cb5d990afa3",
+          "detail": {
+            "code": "RECOVERY_TERMINATED",
+            "reason": "NETWORK_STOPPED",
+            "status": "cancelled"
+          },
+          "created_at": "2026-12-28T06:53:58.902624Z"
+        }
+      ],
+      "decisions": [
+        {
+          "id": "dc691ba1f3bf47768b32b74f032bd50f",
+          "run_id": "3a456d2c7d8d4ba583dc5cb5d990afa3",
+          "stage_id": "aaaf76c3134f45958bbbd32558720d76",
+          "role": "research",
+          "capability": "research",
+          "chosen_id": "89a1503b1e4c99e6f2567d28f2d67d80db590386de68357d70ccd9c9fa321bce",
+          "reason": "HIGHEST_TRUST_STABLE_ID",
+          "created_at": "2026-12-28T06:53:58.697381Z",
+          "candidates": [
+            {
+              "agent_id": "31f732edee0e956d81a96cf3808314630b4d556bcc5ab3177a22efb5286c1176",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "PREVIOUS_FAILURE",
+                "PREVIOUS_FAILED_OWNER"
+              ]
+            },
+            {
+              "agent_id": "43b08e267a607da1d09be5ae3c872498e5177e6e1872b4ffbcf943898a0e05f1",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH"
+              ]
+            },
+            {
+              "agent_id": "551f980ae077f061690a41ccf96e8d1e9bd33c63ca24f0c8ea22c1a1380dd506",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH",
+                "SAME_OWNER",
+                "AGENT_BUSY"
+              ]
+            },
+            {
+              "agent_id": "5c3cccfdb26596448d848a853ac46248e0e362c78a6b7daf184e57d322a4ba82",
+              "trust_score": 50,
+              "eligible": false,
+              "reasons": [
+                "CAPABILITY_MISMATCH"
+              ]
+            },
+            {
+              "agent_id": "89a1503b1e4c99e6f2567d28f2d67d80db590386de68357d70ccd9c9fa321bce",
+              "trust_score": 50,
+              "eligible": true,
+              "reasons": []
+            },
+            {
+              "agent_id": "b2846f20d8aa077ae3baddf683e5f6d6c1b82658413221bd06f756bbdae9f056",
+              "trust_score": 50,
+              "eligible": true,
+              "reasons": []
+            }
+          ],
+          "requester_id": "551f980ae077f061690a41ccf96e8d1e9bd33c63ca24f0c8ea22c1a1380dd506",
+          "requester_type": "agent",
+          "discovery_event_id": 27
+        }
+      ],
+      "steps": [
+        {
+          "event_id": 20,
+          "agent_id": "551f980ae077f061690a41ccf96e8d1e9bd33c63ca24f0c8ea22c1a1380dd506",
+          "stage_id": "dbe16d405135456ebf6b0323b050ad96",
+          "code": "STEP_EXECUTED",
+          "step": "planning",
+          "mode": "llm",
+          "model": "qwen3:4b",
+          "attempts": [
+            {
+              "outcome": "accepted",
+              "elapsed_ms": 1469,
+              "load_ms": 328
+            }
+          ],
+          "plan": {
+            "case_id": "case-a",
+            "stages": [
+              "research",
+              "review"
+            ],
+            "focus_company_id": "cedar"
+          }
+        }
+      ],
+      "control": {
+        "status": "stopped",
+        "changed": true,
+        "event_id": 37,
+        "cancelled_runs": [
+          "3a456d2c7d8d4ba583dc5cb5d990afa3"
+        ],
+        "epoch": 1
+      },
+      "artifacts": [],
+      "detection_ms": 3409,
+      "rediscovery_ms": 3,
+      "replacement_accept_ms": 136,
+      "recovery_ms": 206,
+      "workflow_ms": 5766
+    }
+  ],
+  "shared_infrastructure": [
+    {
+      "fallback_enabled": true,
+      "run_id": "84e419d5085c46a38edcfdcb80bc5274",
+      "status": "completed",
+      "reason": null,
+      "fallback_steps": 3,
+      "reassignments": 0
+    },
+    {
+      "fallback_enabled": false,
+      "run_id": "8c96dafabbdf411c813e8515b77f3ab3",
+      "status": "failed",
+      "reason": "MODEL_INFRASTRUCTURE_FAILURE",
+      "fallback_steps": 0,
+      "reassignments": 0
+    }
+  ]
+}

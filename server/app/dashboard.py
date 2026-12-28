@@ -130,7 +130,7 @@ def dashboard_snapshot(request: Request) -> DashboardSnapshot:
                                      .order_by(m.Stage.created_at, m.Stage.id)):
             stages[stage.run_id].append(DashboardStage(
                 id=stage.id, run_id=stage.run_id, role=stage.role, status=stage.status,
-                version=stage.version, assignee_id=stage.assignee_id, requester_id=stage.requester_id,
+                version=stage.version, attempt=stage.attempt, assignee_id=stage.assignee_id, requester_id=stage.requester_id,
                 deadline=utc(stage.deadline) if stage.deadline else None,
                 offer_deadline=utc(stage.offer_deadline) if stage.offer_deadline else None,
             ))

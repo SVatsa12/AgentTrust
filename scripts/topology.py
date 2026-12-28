@@ -8,7 +8,7 @@ from pydantic import Field, model_validator
 from server.app.schemas import Contract, Name, OllamaModel, Role
 
 Directory = Annotated[str, Field(pattern=r"^[a-z0-9][a-z0-9_-]{0,47}$")]
-MODEL_ENV = ("LLM_MODE", "LLM_MODEL", "LLM_OLLAMA_URL", "LLM_TIMEOUT_SECONDS")
+MODEL_ENV = ("LLM_MODE", "LLM_MODEL", "LLM_OLLAMA_URL", "LLM_TIMEOUT_SECONDS", "LLM_FALLBACK")
 ROLE_MODULE = {Role.PLANNER: "planner", Role.RESEARCH: "researcher", Role.REVIEW: "reviewer"}
 RESERVED = {"con", "prn", "aux", "nul", *(f"{prefix}{i}" for prefix in ("com", "lpt") for i in range(10))}
 

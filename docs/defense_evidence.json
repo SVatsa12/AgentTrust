@@ -148,5 +148,17 @@
       "reviewer_after": 40,
       "report_published": false
     }
+  ],
+  "recovery": [
+    {
+      "label": "Researcher process exit and stale assignment rejection",
+      "workflow_id": "53b03d33c5c5441cb219bd20efdcb818",
+      "outcome": "completed",
+      "published": true,
+      "stale_status": 409,
+      "first_assignment": "598d10443c5245419c29b2c364274f58",
+      "replacement_assignment": "5b45601604dc4edabe4a488ceb1e2d93",
+      "discovery_event_id": 29
+    }
   ]
 }

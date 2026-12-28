@@ -17,6 +17,12 @@ class InferenceCancelled(RuntimeError):
     pass
 
 
+class StageExecutionFailed(RuntimeError):
+    def __init__(self, reason: str, evidence: dict[str, Any]) -> None:
+        super().__init__(reason)
+        self.evidence = evidence
+
+
 class AgentClient:
     def __init__(self, base_url: str, key: Ed25519PrivateKey) -> None:
         self.http = httpx.Client(base_url=base_url, timeout=5, trust_env=False)
@@ -99,6 +105,10 @@ class AgentClient:
         return self.request("POST", f"/stages/{stage['id']}/submit", authenticated=True,
                             body={"version": stage["version"], "idempotency_key": stage["id"],
                                   "payload": payload})
+
+    def fail_stage(self, stage: dict[str, Any], reason: str, **evidence: Any) -> None:
+        self.request("POST", f"/stages/{stage['id']}/failure", authenticated=True,
+                     body={"version": stage["version"], "reason": reason, **evidence})
 
     def progress(self, stage_id: str, step: str, mode: str, **evidence: Any) -> None:
         self.request("POST", f"/stages/{stage_id}/progress", authenticated=True,

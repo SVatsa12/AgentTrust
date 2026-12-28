@@ -1,6 +1,6 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
@@ -36,6 +36,18 @@ def current(session: Session, run_id: str, role: s.Role) -> m.Stage | None:
                           .order_by(m.Stage.attempt.desc()).limit(1))
 
 
+def recovery_events(session: Session, run_id: str) -> list[m.Event]:
+    return list(session.scalars(select(m.Event).where(
+        m.Event.run_id == run_id, m.Event.kind.in_(("stage", "run")),
+        m.Event.detail["code"].as_string().like("RECOVERY_%"),
+    ).order_by(m.Event.id)))
+
+
+def recovery_deadline(history: list[m.Event]) -> datetime | None:
+    return next((datetime.fromisoformat(row.detail["deadline"]) for row in history
+                 if row.detail.get("code") == "RECOVERY_STARTED"), None)
+
+
 def find(session: Session, model: type[m.Run] | type[m.Stage], identifier: str) -> Any:
     row = session.get(model, identifier)
     if row is None:
@@ -61,6 +73,8 @@ def terminate(session: Session, run: m.Run, reason: str, config: Settings, *, ca
             event(session, run, s.EventType.STAGE, "STAGE_CANCELLED", stage=stage)
             settle(session, run, stage, config)
     event(session, run, s.EventType.RUN, "RUN_CANCELLED" if cancelled else "RUN_FAILED", reason=reason)
+    if recovery_events(session, run.id):
+        event(session, run, s.EventType.RUN, "RECOVERY_TERMINATED", reason=reason, status=run.status)
 
 
 def researcher_for(session: Session, run: m.Run, role: s.Role) -> m.Agent | None:
@@ -69,10 +83,11 @@ def researcher_for(session: Session, run: m.Run, role: s.Role) -> m.Agent | None
 
 
 def decide(session: Session, run: m.Run, role: s.Role, config: Settings, *,
-           actor: str, stage: m.Stage | None = None, assign: bool = False) -> m.Decision:
+           actor: str, stage: m.Stage | None = None, assign: bool = False,
+           recovering: bool = False) -> m.Decision:
     requester = session.get(m.Agent, actor) if actor not in ("server", "operator") else None
     candidates = rank_candidates(session, run.id, role, config.min_discovery_trust,
-                                 requester, researcher_for(session, run, role))
+                                 requester, researcher_for(session, run, role), exclude_failed_owners=recovering)
     chosen = next((x.agent_id for x in candidates if x.eligible), None)
     decision = m.Decision(run_id=run.id, stage_id=stage.id if stage else None,
                           role=role, chosen_id=chosen,
@@ -93,15 +108,86 @@ def decide(session: Session, run: m.Run, role: s.Role, config: Settings, *,
 
 
 def offer(session: Session, run: m.Run, role: s.Role, config: Settings, *,
-          actor: str, attempt: int = 1, artifact_id: str | None = None) -> m.Stage:
+          actor: str, attempt: int = 1, artifact_id: str | None = None,
+          replaces: str | None = None) -> m.Stage:
     stage = m.Stage(run_id=run.id, role=role, attempt=attempt, status="pending",
                     requester_id=None if actor in {"server", "operator"} else actor,
                     input_artifact_id=artifact_id)
     session.add(stage)
     session.flush()
-    if decide(session, run, role, config, actor=actor, stage=stage, assign=True).chosen_id is None:
-        terminate(session, run, f"NO_ELIGIBLE_{role.upper()}", config)
+    decision = decide(session, run, role, config, actor=actor, stage=stage, assign=True, recovering=replaces is not None)
+    if replaces is not None:
+        event(session, run, s.EventType.STAGE, "RECOVERY_REASSIGNED" if decision.chosen_id else "RECOVERY_NO_REPLACEMENT",
+              stage=stage, decision_id=decision.id, role=role, attempt=attempt, agent_id=decision.chosen_id,
+              input_artifact_id=artifact_id, replaces_assignment_id=replaces)
+    if decision.chosen_id is None:
+        terminate(session, run, "RECOVERY_NO_ELIGIBLE_REPLACEMENT" if replaces else f"NO_ELIGIBLE_{role.upper()}", config)
     return stage
+
+
+def recover(session: Session, run: m.Run, failed: m.Stage, config: Settings, reason: str,
+            *, detected_at: datetime | None = None, evidence: dict | None = None) -> None:
+    """Replace a closed child assignment in the caller's serialized write transaction."""
+    active(session, run)
+    root = current(session, run.id, s.Role.PLANNER)
+    latest = current(session, run.id, failed.role)
+    if latest is None or latest.id != failed.id or failed.status not in ("expired", "timed_out", "rejected"):
+        return
+    previous = recovery_events(session, run.id)
+    prior = [row for row in previous if row.detail["code"] == "RECOVERY_STARTED"]
+    role_count = sum(row.detail["role"] == failed.role for row in prior)
+    role_limit = config.recovery_research_limit if failed.role == s.Role.RESEARCH else config.recovery_review_limit
+    now = m.utc_now()
+    deadline = recovery_deadline(previous) or now + timedelta(seconds=config.recovery_seconds)
+    blocked = ("RECOVERY_PLANNER_UNAVAILABLE" if root is None or root.status != "accepted" or root.assignee_id is None
+               else "RECOVERY_DEADLINE_EXHAUSTED" if now >= deadline
+               else "RECOVERY_BUDGET_EXHAUSTED" if role_count >= role_limit or len(prior) >= config.recovery_total_limit
+               else None)
+    settlement = session.get(m.Settlement, failed.id)
+    details = {"role": failed.role, "reason": reason, "assignment_id": failed.id,
+               "agent_id": failed.assignee_id, "status": failed.status, "attempt": failed.attempt,
+               "assignment_version": failed.version,
+               "detected_at": utc(detected_at or now).isoformat(),
+               "trust_event_id": settlement.trust_event_id if settlement else None, "evidence": evidence or {},
+               "workflow_epoch": run.epoch, "deadline": deadline.isoformat(),
+               "recovery_number": len(prior) + int(blocked is None),
+               "remaining_total": max(0, config.recovery_total_limit - len(prior) - int(blocked is None)),
+               "remaining_role": max(0, role_limit - role_count - int(blocked is None))}
+    if blocked:
+        event(session, run, s.EventType.STAGE, "RECOVERY_BLOCKED", stage=failed, **details, terminal_reason=blocked)
+        terminate(session, run, blocked, config)
+        return
+    event(session, run, s.EventType.STAGE, "RECOVERY_STARTED", stage=failed, **details)
+    root.deadline = deadline
+    offer(session, run, failed.role, config, actor=root.assignee_id, attempt=failed.attempt + 1,
+          artifact_id=failed.input_artifact_id, replaces=failed.id)
+
+
+def recover_expired(session: Session, run: m.Run, config: Settings, now: datetime) -> bool:
+    deadline = recovery_deadline(recovery_events(session, run.id))
+    if deadline is not None and deadline <= now:
+        terminate(session, run, "RECOVERY_DEADLINE_EXHAUSTED", config)
+        return True
+    for stage in stages(session, run.id):
+        if stage.role == s.Role.PLANNER or stage.status not in ("offered", "accepted"):
+            continue
+        agent = session.get(m.Agent, stage.assignee_id)
+        last_seen = agent.last_seen if agent else None
+        deadline = stage.deadline if stage.status == "accepted" else stage.offer_deadline
+        if deadline is not None and deadline <= now:
+            reason = "ASSIGNMENT_TIMEOUT" if stage.status == "accepted" else "OFFER_EXPIRED"
+        elif last_seen is None or last_seen + timedelta(seconds=config.recovery_heartbeat_seconds) <= now:
+            reason = "HEARTBEAT_EXPIRED"
+        else:
+            continue
+        stage.status = s.StageStatus.TIMED_OUT if reason == "ASSIGNMENT_TIMEOUT" else s.StageStatus.EXPIRED
+        stage.version += 1
+        settle(session, run, stage, config)
+        recover(session, run, stage, config, reason, detected_at=now,
+                evidence={"last_seen": utc(last_seen).isoformat() if last_seen else None,
+                          "assignment_deadline": utc(deadline).isoformat() if deadline else None})
+        return True
+    return False
 
 
 def reap(database: Database, config: Settings) -> None:
@@ -111,6 +197,8 @@ def reap(database: Database, config: Settings) -> None:
         for run in session.scalars(select(m.Run).where(m.Run.status == "running")):
             if network is None or network.status != "running" or network.epoch != run.epoch:
                 terminate(session, run, "NETWORK_UNAVAILABLE", config, cancelled=True)
+                continue
+            if config.recovery_enabled and recover_expired(session, run, config, now):
                 continue
             items = stages(session, run.id)
             timed_out = [x for x in items if x.status == "accepted" and x.deadline <= now]
@@ -166,7 +254,8 @@ def artifact_data(artifact: m.Artifact) -> dict:
 def stage_data(stage: m.Stage) -> dict:
     return s.StageView(id=stage.id, run_id=stage.run_id, role=stage.role, status=stage.status,
                        assignee_id=stage.assignee_id, version=stage.version,
-                       deadline=utc(stage.deadline) if stage.deadline else None).model_dump()
+                       deadline=utc(stage.deadline) if stage.deadline else None,
+                       attempt=stage.attempt).model_dump()
 
 
 def decision_data(decision: m.Decision) -> dict:
@@ -197,6 +286,8 @@ def assigned(session: Session, stage: m.Stage, actor: str, permission: s.Permiss
         raise HTTPException(403, "Not the assignee")
     run = find(session, m.Run, stage.run_id)
     active(session, run)
+    if current(session, run.id, stage.role).id != stage.id:
+        raise HTTPException(409, "Assignment superseded")
     return run
 
 
@@ -253,6 +344,7 @@ def read_run(run_id: s.Id, request: Request, actor: Reader) -> dict:
                 "epoch": run.epoch, "status": run.status,
                 "reason": run_outcome(session, run), "validations": outcomes,
                 "stages": [stage_data(x) for x in items],
+                "recovery": [event_data(row) for row in recovery_events(session, run.id)] if actor == "operator" else [],
                 "report": published_report(session, run)}
 
 
@@ -331,6 +423,15 @@ def accept(stage_id: s.Id, body: s.Accept, request: Request, actor: AgentId) -> 
         stage.status = s.StageStatus.ACCEPTED
         stage.version += 1
         stage.deadline = m.utc_now() + timedelta(seconds=settings(request).execution_seconds)
+        limit = recovery_deadline(recovery_events(session, run.id))
+        if limit is not None:
+            stage.deadline = min(stage.deadline, limit)
+            if stage.deadline <= m.utc_now():
+                raise HTTPException(409, "Recovery deadline elapsed")
+        elif settings(request).recovery_enabled and stage.role != s.Role.PLANNER:
+            root = current(session, run.id, s.Role.PLANNER)
+            if root and root.status == "accepted":
+                root.deadline = max(root.deadline, stage.deadline + timedelta(seconds=settings(request).offer_seconds))
         event(session, run, s.EventType.STAGE, "STAGE_ACCEPTED", actor=actor, stage=stage)
         return stage_data(stage)
 
@@ -338,6 +439,37 @@ def accept(stage_id: s.Id, body: s.Accept, request: Request, actor: AgentId) -> 
 def actionable(stage: m.Stage) -> None:
     if stage.status != "accepted" or stage.deadline <= m.utc_now():
         raise HTTPException(409, "Stage unavailable")
+
+
+@router.post("/stages/{stage_id}/failure")
+def report_failure(stage_id: s.Id, body: s.ExecutionFailure, request: Request, actor: AgentId) -> dict:
+    with mutation(request, actor) as session:
+        stage = find(session, m.Stage, stage_id)
+        run = assigned(session, stage, actor, s.Permission.SUBMIT)
+        actionable(stage)
+        if body.version != stage.version:
+            raise HTTPException(409, "Stale stage version")
+        evidence = body.model_dump(mode="json", exclude_none=True, exclude={"reason", "version"})
+        if body.reason.startswith("MODEL_"):
+            if body.model is None or not body.attempts or any(item.outcome == "accepted" for item in body.attempts):
+                raise HTTPException(422, "Missing failed inference evidence")
+            started = session.scalar(select(m.Event).where(
+                m.Event.run_id == run.id, m.Event.target_id == stage.id,
+                m.Event.detail["code"].as_string() == "INFERENCE_STARTED",
+            ).order_by(m.Event.id.desc()).limit(1))
+            if started is None or started.detail.get("model") != body.model:
+                raise HTTPException(422, "Inference start required")
+        stage.status = s.StageStatus.EXPIRED
+        stage.version += 1
+        config = settings(request)
+        settle(session, run, stage, config)
+        event(session, run, s.EventType.STAGE, "STAGE_EXECUTION_FAILED", actor=actor, stage=stage,
+              reason=body.reason, evidence=evidence)
+        if config.recovery_enabled and stage.role != s.Role.PLANNER and body.reason != "MODEL_INFRASTRUCTURE_FAILURE":
+            recover(session, run, stage, config, body.reason, evidence=evidence)
+        else:
+            terminate(session, run, body.reason, config)
+        return {"status": run.status}
 
 
 @router.post("/stages/{stage_id}/progress")
@@ -457,6 +589,11 @@ def save_validation(session: Session, run: m.Run, stage: m.Stage, artifact: m.Ar
     stage.version += 1
     event(session, run, s.EventType.VALIDATION, "VALIDATION_PASSED" if passed else "VALIDATION_FAILED",
           stage=stage, artifact_id=artifact.id, failures=[x.reason for x in checks if not x.passed])
+    if stage.attempt > 1 and any(row.target_id == stage.id and row.detail["code"] == "RECOVERY_REASSIGNED"
+                                 for row in recovery_events(session, run.id)):
+        event(session, run, s.EventType.STAGE, "RECOVERY_ATTEMPT_RESULT", stage=stage,
+              role=stage.role, attempt=stage.attempt, agent_id=stage.assignee_id, artifact_id=artifact.id,
+              passed=passed, status=stage.status)
     return passed
 
 
@@ -483,7 +620,8 @@ def submit(stage_id: s.Id, body: s.Submission, request: Request, actor: AgentId)
             research = find_artifact(session, stage.input_artifact_id)
             research_stage = find(session, m.Stage, research.stage_id)
             if (research_stage.run_id != run.id or research_stage.role != s.Role.RESEARCH
-                    or research_stage.status != "submitted" or body.payload.research_artifact_id != research.id
+                    or current(session, run.id, s.Role.RESEARCH).id != research_stage.id
+                    or research_stage.status not in ("submitted", "validated") or body.payload.research_artifact_id != research.id
                     or body.payload.artifact_sha256 != research.canonical_hash):
                 raise HTTPException(409, "Research artifact mismatch")
             root = current(session, run.id, s.Role.PLANNER)
@@ -513,15 +651,36 @@ def submit(stage_id: s.Id, body: s.Submission, request: Request, actor: AgentId)
                                   passed=digest(research.structured_payload) == research.canonical_hash,
                                   reason="OK" if digest(research.structured_payload) == research.canonical_hash
                                   else "ARTIFACT_MISMATCH"))
-            valid_research = save_validation(session, run, research_stage, research, checks)
+            first_validation = research_stage.status == "submitted"
+            if first_validation:
+                valid_research = save_validation(session, run, research_stage, research, checks)
+            else:
+                valid_research = all(check.passed for check in checks)
             valid_review = save_validation(session, run, stage, artifact, validate_review(
                 case, canonical, body.payload, artifact_id=research.id, artifact_digest=research.canonical_hash))
-            settle(session, run, research_stage, config)
+            if first_validation:
+                settle(session, run, research_stage, config)
             settle(session, run, stage, config)
             event(session, run, s.EventType.VALIDATION, "REVIEW_COMPLETED", actor=actor, stage=stage,
                   verdict=body.payload.verdict, research_passed=valid_research, review_passed=valid_review)
-            if not valid_research or not valid_review:
+            if not valid_research and (not first_validation or not checks[-1].passed):
+                terminate(session, run, "RESEARCH_INTEGRITY_FAILED", config)
+            elif config.recovery_enabled and not valid_research:
+                recover(session, run, research_stage, config, "INCORRECT_RESEARCH",
+                        evidence={"artifact_id": research.id, "sha256": research.canonical_hash,
+                                  "failed_checks": [item.reason for item in checks if not item.passed]})
+            elif config.recovery_enabled and not valid_review:
+                recover(session, run, stage, config, "INCORRECT_REVIEW",
+                        evidence={"artifact_id": artifact.id, "research_artifact_id": research.id,
+                                  "research_sha256": research.canonical_hash, "verdict": body.payload.verdict})
+            elif not valid_research or not valid_review:
                 terminate(session, run, "RESEARCH_OR_REVIEW_FAILED", config)
+        elif isinstance(body.payload, s.Research) and config.recovery_enabled and stage.attempt > 1:
+            prior_review = current(session, run.id, s.Role.REVIEW)
+            if prior_review is not None:
+                root = current(session, run.id, s.Role.PLANNER)
+                offer(session, run, s.Role.REVIEW, config, actor=root.assignee_id,
+                      attempt=prior_review.attempt + 1, artifact_id=artifact.id, replaces=prior_review.id)
         elif isinstance(body.payload, s.Summary):
             research, review = inputs
             checks = validate_final(case, s.Research.model_validate(research.structured_payload), body.payload,
@@ -532,6 +691,9 @@ def submit(stage_id: s.Id, body: s.Submission, request: Request, actor: AgentId)
                 run.status = s.WorkflowStatus.COMPLETED
                 run.completed_at = m.utc_now()
                 event(session, run, s.EventType.RUN, "RUN_COMPLETED", actor=actor, stage=stage)
+                if any(row.detail["code"] == "RECOVERY_REASSIGNED" for row in recovery_events(session, run.id)):
+                    event(session, run, s.EventType.RUN, "RECOVERY_VERIFIED", stage=stage,
+                          research_artifact_id=research.id, review_artifact_id=review.id, final_artifact_id=artifact.id)
             else:
                 terminate(session, run, "FINAL_VALIDATION_FAILED", config)
         if stage.deadline <= m.utc_now():
@@ -556,6 +718,10 @@ def published_report(session: Session, run: m.Run) -> dict | None:
 def read_events(request: Request, after_id: int = Query(0, ge=0)) -> list[dict]:
     with database(request).transaction() as session:
         rows = session.scalars(select(m.Event).where(m.Event.id > after_id).order_by(m.Event.id).limit(200))
-        return [{"id": row.id, "kind": row.kind, "actor_id": row.actor_id, "actor_type": row.actor_type,
-                 "run_id": row.run_id, "target_id": row.target_id, "detail": row.detail,
-                 "created_at": utc(row.created_at)} for row in rows]
+        return [event_data(row) for row in rows]
+
+
+def event_data(row: m.Event) -> dict:
+    return {"id": row.id, "kind": row.kind, "actor_id": row.actor_id, "actor_type": row.actor_type,
+            "run_id": row.run_id, "target_id": row.target_id, "detail": row.detail,
+            "created_at": utc(row.created_at)}

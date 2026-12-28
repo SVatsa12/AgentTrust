@@ -211,6 +211,7 @@ class StageView(Accept):
     status: StageStatus
     assignee_id: Digest | None
     deadline: datetime | None
+    attempt: int = 1
 
 
 class ResearchRow(Contract):
@@ -256,6 +257,12 @@ class Progress(Contract):
     attempts: list[InferenceAttempt] = Field(default_factory=list, max_length=2)
     plan: WorkflowPlan | None = None
     draft: Research | Review | None = None
+
+
+class ExecutionFailure(Accept):
+    reason: Literal["AGENT_EXECUTION_FAILURE", "MALFORMED_OUTPUT", "MODEL_OUTPUT_FAILURE", "MODEL_INFRASTRUCTURE_FAILURE"]
+    model: OllamaModel | None = None
+    attempts: list[InferenceAttempt] = Field(default_factory=list, max_length=2)
 
 
 class Submission(Accept):

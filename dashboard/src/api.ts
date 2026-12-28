@@ -18,6 +18,7 @@ export const agentSchema = z.object({
   reward_eligible_work: number, duplicate_rewards_prevented: number,
 })
 const stage = z.object({ id: text, run_id: text, role, status: stageStatus, version: number,
+  attempt: number.int().default(1),
   assignee_id: nullable, requester_id: nullable.optional(), deadline: stamp.nullable(), offer_deadline: stamp.nullable().optional() })
 const run = z.object({ id: text, case_id: text, dataset_version: text, status, epoch: number, stages: z.array(stage) })
 const option = z.object({ case_id: text, dataset_version: text, objective: z.literal('verified_capacity_factor') })
@@ -36,7 +37,6 @@ const report = z.object({ case_id: text, validation: z.literal('passed'), resear
     research_artifact_id: text, review_artifact_id: text }) })
 const validation = z.object({ stage_id: text, artifact_id: text, passed: z.boolean(),
   checks: z.array(z.object({ company_id: text, field: text, passed: z.boolean(), reason: text })) })
-const details = run.extend({ report: report.nullable(), reason: nullable, validations: z.array(validation) })
 const candidate = z.object({ agent_id: text, trust_score: number, eligible: z.boolean(), reasons: z.array(text) })
 const decision = z.object({ id: text, capability: text, role, stage_id: nullable, chosen_id: nullable,
   reason: text, created_at: stamp, candidates: z.array(candidate),
@@ -51,9 +51,15 @@ const receipt = history.omit({ outcome: true }).extend({
 const rating = z.object({ stage_id: text, rater_id: text, score: number, note: text, created_at: stamp })
 const event = z.object({ id: number.int(), kind: text, actor_id: nullable, actor_type: text,
   target_id: nullable, run_id: nullable, detail: json, created_at: stamp })
+const details = run.extend({ report: report.nullable(), reason: nullable, validations: z.array(validation),
+  recovery: z.array(event).default([]) })
 const control = z.object({ status: text, changed: z.boolean(), event_id: number, cancelled_runs: z.array(text), epoch: number.nullable() })
 const defenseEvidence = z.object({
   kind: z.literal('isolated_defensive_regression'),
+  recovery: z.array(z.object({
+    label: text, workflow_id: text, outcome: status, published: z.boolean(), stale_status: number.int().nullable(),
+    first_assignment: text, replacement_assignment: text, discovery_event_id: number.int(),
+  })).optional(),
   invalid_work: z.array(z.object({
     scenario: z.enum(['A', 'B']),
     researcher: text, researcher_before: number, researcher_after: number,
