@@ -160,6 +160,10 @@ def test_four_cases_over_real_http(tmp_path: Path, monkeypatch: pytest.MonkeyPat
 
 @pytest.mark.parametrize("wrong_verdict", [False, True])
 def test_invalid_research_cannot_publish(tmp_path: Path, wrong_verdict: bool) -> None:
+    verify_invalid_research(tmp_path, wrong_verdict)
+
+
+def verify_invalid_research(tmp_path: Path, wrong_verdict: bool, *, competitive: bool = False) -> None:
     config = Settings(runtime_dir=tmp_path)
     app = create_app(config)
     operator = {"Authorization": f"Bearer {config.operator_token.get_secret_value()}"}
@@ -170,8 +174,11 @@ def test_invalid_research_cannot_publish(tmp_path: Path, wrong_verdict: bool) ->
         ) as client:
             actors = {}
             identities = {}
-            for label, role in [("planner", Role.PLANNER), ("research", Role.RESEARCH), ("review", Role.REVIEW),
-                                ("backup", Role.RESEARCH)]:
+            participants = [("planner", Role.PLANNER), ("research", Role.RESEARCH), ("review", Role.REVIEW),
+                            ("backup", Role.RESEARCH)]
+            if competitive:
+                participants.extend([("third-research", Role.RESEARCH), ("second-review", Role.REVIEW)])
+            for label, role in participants:
                 capabilities, permissions = POLICIES[role]
                 owner = (await client.post("/admin/owners", headers=operator,
                                            json={"display_name": label})).raise_for_status().json()
@@ -205,9 +212,11 @@ def test_invalid_research_cannot_publish(tmp_path: Path, wrong_verdict: bool) ->
             run_url = f"/runs/{root['id']}"
             run = (await client.get(run_url, headers=operator)).raise_for_status().json()
             planner = actors[Role.PLANNER]
-            first, alternate = sorted(("research", "backup"), key=identities.__getitem__)
+            researchers = sorted((label for label, role in participants if role == Role.RESEARCH), key=identities.__getitem__)
+            reviewers = sorted((label for label, role in participants if role == Role.REVIEW), key=identities.__getitem__)
+            first, alternate = researchers[:2]
             worker = actors[first]
-            reviewer = actors[Role.REVIEW]
+            reviewer = actors[reviewers[0]]
             plan = run["stages"][0]
             plan_url = f"/stages/{plan['id']}"
             assert (await client.post(plan_url + "/accept", headers=worker,
@@ -242,6 +251,7 @@ def test_invalid_research_cannot_publish(tmp_path: Path, wrong_verdict: bool) ->
             assert sorted(item.status_code for item in attempts) == [201, 409]
             review = (await client.post(run_url + "/delegate", headers=planner,
                                         json={"role": "review"})).raise_for_status().json()
+            assert review["assignee_id"] == identities[reviewers[0]]
             review_url = f"/stages/{review['id']}"
             review = (await client.post(review_url + "/accept", headers=reviewer,
                                         json={"version": review["version"]})).raise_for_status().json()
@@ -271,7 +281,7 @@ def test_invalid_research_cannot_publish(tmp_path: Path, wrong_verdict: bool) ->
             assert len(history) == 1
             assert (history[0]["old_score"], history[0]["new_score"]) == (50, 40)
             assert {check["reason"] for check in history[0]["evidence"]["failed_checks"]} == {"WRONG_VALUE"}
-            reviewer_history = (await client.get(f"/agents/{identities['review']}/trust-history",
+            reviewer_history = (await client.get(f"/agents/{identities[reviewers[0]]}/trust-history",
                                                  headers=operator)).raise_for_status().json()
             assert reviewer_history[0]["new_score"] == (40 if wrong_verdict else 55)
             replay = await client.post(research_url + "/submit", headers=worker, json=submission)
@@ -293,6 +303,28 @@ def test_invalid_research_cannot_publish(tmp_path: Path, wrong_verdict: bool) ->
                                          headers=planner)).raise_for_status().json()
             assert decision["chosen_id"] == identities[alternate]
             assert next(c["trust_score"] for c in decision["candidates"] if c["agent_id"] == identities[first]) == 40
+            if competitive:
+                eligible = [c["agent_id"] for c in decision["candidates"] if c["eligible"]]
+                assert eligible == [identities[name] for name in (*researchers[1:], first)]
+                next_stage = (await client.post(next_url + "/delegate", headers=planner,
+                                                json={"role": "research"})).raise_for_status().json()
+                assert next_stage["assignee_id"] == identities[alternate]
+                retry_headers = actors[alternate]
+                retry_path = f"/stages/{next_stage['id']}"
+                accepted = (await client.post(retry_path + "/accept", headers=retry_headers,
+                                              json={"version": next_stage["version"]})).raise_for_status().json()
+                (await client.post(retry_path + "/submit", headers=retry_headers, json={
+                    "version": accepted["version"], "idempotency_key": "valid-alternative",
+                    "payload": {"case_id": "case-a", "rows": [rows[0] | {"capacity_factor_pct": "50.00"}, *rows[1:]]},
+                })).raise_for_status()
+                next_review = (await client.get(next_url + "/discovery?role=review",
+                                                headers=planner)).raise_for_status().json()
+                selected_reviewer = reviewers[1] if wrong_verdict else reviewers[0]
+                assert next_review["chosen_id"] == identities[selected_reviewer]
+                scores = {c["agent_id"]: c["trust_score"] for c in next_review["candidates"] if c["eligible"]}
+                assert scores == {identities[reviewers[0]]: 40 if wrong_verdict else 55, identities[reviewers[1]]: 50}
+                print(f"Competitive review: {reviewers[0]} at {scores[identities[reviewers[0]]]}, "
+                      f"{reviewers[1]} at 50; selected {selected_reviewer}.", flush=True)
             review_name = "incorrect approval" if wrong_verdict else "correct rejection"
             alternative = next(c for c in decision["candidates"] if c["agent_id"] == identities[alternate])
             print(f"{review_name}: concurrent submissions HTTP {sorted(r.status_code for r in attempts)}; "

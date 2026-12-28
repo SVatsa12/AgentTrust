@@ -11,6 +11,7 @@ const stageStatus = z.enum(['pending', 'offered', 'accepted', 'submitted', 'vali
 const role = z.enum(['planner', 'research', 'review'])
 export const agentSchema = z.object({
   agent_id: text, name: text, owner_id: text, owner_display_name: text, fingerprint: text,
+  role: role.nullable(),
   capabilities: z.array(text), permissions: z.array(text), registered_at: stamp, last_seen: stamp.nullable(),
   status: z.enum(['active', 'suspended']), trust_score: number.min(0).max(100),
   online: z.boolean(), available: z.boolean(), validated_work: number, rejected_work: number,

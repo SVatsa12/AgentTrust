@@ -1,5 +1,6 @@
 import argparse
 import json
+import logging
 import signal
 import sys
 from collections.abc import Callable
@@ -33,6 +34,7 @@ class Agent:
             return
         if stage["status"] == "offered":
             stage = self.client.accept(stage)
+            logging.info("%s accepted %s stage %s", self.name, stage["role"], stage["id"])
         try:
             payload = self.handler(self.client, stage)
         except InferenceCancelled:
@@ -41,6 +43,7 @@ class Agent:
             if self.client.stage_current(stage):
                 self.client.heartbeat()
                 self.client.submit(stage, payload)
+                logging.info("%s submitted artifact for stage %s", self.name, stage["id"])
 
     def stop(self, signum: int, frame: FrameType | None) -> None:
         self.stopping.set()
@@ -51,6 +54,7 @@ class Agent:
                 self.client.register(self.name, enrollment["ticket_id"], enrollment["ticket"])
                 enrollment.clear()
             self.client.authenticate()
+            logging.info("%s authenticated as %s", self.name, self.client.agent_id)
             metadata = self.directory / "identity.json"
             temporary = metadata.with_suffix(".tmp")
             temporary.write_text(json.dumps({"name": self.name, "agent_id": self.client.agent_id}),
@@ -76,14 +80,20 @@ class Agent:
 def run_role(name: str, handler: Handler | None = None) -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--url", default="http://127.0.0.1:8000")
-    parser.add_argument("--directory", type=Path, default=Path(".runtime") / "agents" / name.lower())
+    parser.add_argument("--name", help="Registered name for this role instance")
+    parser.add_argument("--directory", type=Path)
     parser.add_argument("--interval", type=float, default=1)
     parser.add_argument("--enrollment-stdin", action="store_true")
     args = parser.parse_args()
     if not 0 < args.interval <= 5:
         parser.error("--interval must be greater than zero and at most five seconds")
+    if args.name is not None and args.directory is None:
+        parser.error("--name requires a distinct --directory")
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
+    logging.getLogger("httpx").setLevel(logging.WARNING)
     enrollment = json.loads(sys.stdin.readline()) if args.enrollment_stdin else {}
-    agent = Agent(name, args.url, args.directory, args.interval, handler)
+    agent = Agent(args.name or name, args.url, args.directory or Path(".runtime") / "agents" / name.lower(),
+                  args.interval, handler)
     if args.enrollment_stdin:
         def stop_on_eof() -> None:
             sys.stdin.read()

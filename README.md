@@ -68,6 +68,16 @@ The launcher starts the API and three workers, waits for fresh heartbeats, and o
 
 Normal restarts reuse the database and key files in `.runtime/`. Keep those files together and local. For a fresh rehearsal, set `RUNTIME_DIR` to a new writable directory and leave `DATABASE_URL` unset. If port 8000 is occupied, use the running demo, stop it in its original terminal, or choose a free port with `$env:PORT = '8001'` on PowerShell or `export PORT=8001` on Linux/macOS. Set `OPERATOR_TOKEN` to a locally generated secret before launch if manual recovery sign-in is needed. On Windows and macOS, `--copy-token` is also available for recovery.
 
+## Competitive network
+
+Start the six-worker preset with `python -m scripts.start_demo --dashboard --topology competitive` using the project virtual environment. The default `basic` topology starts the original three workers. The competitive preset adds two Researchers and a second Reviewer. Each worker enrolls with a distinct owner and Ed25519 key, runs its own process and heartbeat, and writes to its identity directory's `worker.log`.
+
+On a fresh competitive runtime the original role slots are named Researcher A and Reviewer A. On an existing runtime, their registered names, keys, scores and histories are retained. Keep their original identity directories alongside the database. If the network is stopped when adding workers, the launcher lets the operator resume before enrolling the newcomers.
+
+In Live Run, expand a Researcher or Reviewer assignment to see all eligible candidates and the historical score used for each. Equal scores use the stable fingerprint tie break. A validated reward can move an agent ahead of alternatives. An incorrect artifact or verdict can move it below them on a future assignment.
+
+Use `--topology path/to/topology.json` to configure more workers. See [topology format and competitive verification](docs/P0B.md).
+
 ## Reproduce the demonstration
 
 1. Open **Agent Directory** and inspect an agent's synthetic owner, permissions, and fingerprint.

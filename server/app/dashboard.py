@@ -6,7 +6,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy import case, func, select
 
 from . import models as m, schemas as s
-from .identity import Profile, profile, utc
+from .identity import POLICIES, Profile, profile, utc
 from .security import database, operator
 from .web import PROJECT_ROOT
 
@@ -22,6 +22,7 @@ def defense_evidence() -> FileResponse:
 
 
 class DashboardAgent(Profile):
+    role: s.Role | None
     online: bool
     available: bool
     validated_work: int
@@ -154,8 +155,10 @@ def dashboard_snapshot(request: Request) -> DashboardSnapshot:
         agents = []
         for agent in session.scalars(select(m.Agent).order_by(m.Agent.name)):
             online = agent.last_seen is not None and agent.last_seen >= cutoff
+            role = next((role for role, (capabilities, permissions) in POLICIES.items()
+                         if set(capabilities) == set(agent.capabilities) and set(permissions) == set(agent.permissions)), None)
             agents.append(DashboardAgent(
-                **profile(session, agent).model_dump(), online=online,
+                **profile(session, agent).model_dump(), role=role, online=online,
                 available=(online and agent.status == "active" and network.status == "running"
                            and agent.id not in busy),
                 validated_work=outcomes.get((agent.id, "validated"), 0),

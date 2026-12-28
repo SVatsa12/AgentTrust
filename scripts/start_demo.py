@@ -24,7 +24,8 @@ from agents.ollama import configured_ollama
 from server.app.config import Settings
 from server.app.web import require_dashboard_build
 
-from .init_demo import ROLES, provision
+from .init_demo import provision, registered_profile
+from .topology import BASIC, ROLE_MODULE, Topology, Worker, load_topology
 
 
 def base_environment() -> dict[str, str]:
@@ -118,7 +119,8 @@ def launch_lock(path: Path) -> Iterator[None]:
         yield
 
 
-def start_demo(stop: Event | None = None, *, dashboard: bool = False, copy_token: bool = False) -> None:
+def start_demo(stop: Event | None = None, *, dashboard: bool = False, copy_token: bool = False,
+               topology: Topology = BASIC) -> None:
     host = os.getenv("HOST") or str(Settings.model_fields["host"].default)
     port = int(os.getenv("PORT") or Settings.model_fields["port"].default)
     if host != "127.0.0.1":
@@ -127,7 +129,9 @@ def start_demo(stop: Event | None = None, *, dashboard: bool = False, copy_token
         raise RuntimeError("PORT must be between 1 and 65535")
     check_port(host, port)
     settings = Settings.from_env()
-    if configured_ollama() is not None and not os.getenv("EXECUTION_SECONDS"):
+    worker_env = {worker.name: worker.model_environment() for worker in topology.workers}
+    native_modes = [configured_ollama(env) is not None for env in worker_env.values()]
+    if any(native_modes) and not os.getenv("EXECUTION_SECONDS"):
         settings.execution_seconds = 240
     settings.serve_dashboard = dashboard or settings.serve_dashboard
     if settings.serve_dashboard:
@@ -143,15 +147,19 @@ def start_demo(stop: Event | None = None, *, dashboard: bool = False, copy_token
         for path in sorted(lock_paths):
             locks.enter_context(launch_lock(path))
         check_port(host, port)
-        run_demo(settings, stop if stop is not None else Event(), copy_token=copy_token)
+        run_demo(settings, stop if stop is not None else Event(), copy_token=copy_token,
+                 topology=topology, worker_env=worker_env)
 
 
-def run_demo(settings: Settings, stopping: Event, *, copy_token: bool) -> None:
+def run_demo(settings: Settings, stopping: Event, *, copy_token: bool,
+             topology: Topology, worker_env: dict[str, dict[str, str]]) -> None:
     url = f"http://{settings.host}:{settings.port}"
     operator_token = settings.operator_token.get_secret_value()
     launcher_key = token_urlsafe(32)
     launcher_headers = {"X-AgentTrust-Launcher": launcher_key}
     children: list[subprocess.Popen[str]] = []
+    worker_logs: dict[subprocess.Popen[str], Path] = {}
+    reported_exits: set[subprocess.Popen[str]] = set()
     browser_attempted = False
     
     # Keep agent environments independent of all application credentials.
@@ -161,12 +169,28 @@ def run_demo(settings: Settings, stopping: Event, *, copy_token: bool) -> None:
         for name in Settings.model_fields if name not in {"operator_token", "jwt_secret"}
     }
 
-    def spawn(module: str, args: list[str], env: dict[str, str], data: dict) -> None:
-        child = subprocess.Popen([sys.executable, "-m", module, *args], env=env, text=True,
-                                 stdin=subprocess.PIPE)
+    def spawn(module: str, args: list[str], env: dict[str, str], data: dict, *, log: Path | None = None) -> None:
+        with ExitStack() as files:
+            output = files.enter_context(log.open("a", encoding="utf-8")) if log else None
+            child = subprocess.Popen([sys.executable, "-m", module, *args], env=env, text=True,
+                                     stdin=subprocess.PIPE, stdout=output, stderr=subprocess.STDOUT if log else None)
         children.append(child)
+        if log:
+            worker_logs[child] = log
         child.stdin.write(json.dumps(data) + "\n")
         child.stdin.flush()
+
+    def check_children(*, ready: bool = False) -> None:
+        for child in children:
+            if child.poll() is not None:
+                log = worker_logs.get(child)
+                if ready and log:
+                    if child not in reported_exits:
+                        print(f"Worker {log.parent.name} exited with status {child.returncode}. See {log}", flush=True)
+                        reported_exits.add(child)
+                    continue
+                raise RuntimeError(f"Worker exited with status {child.returncode}. See {log}" if log
+                                   else f"Backend exited with status {child.returncode}. Check server output.")
 
     with httpx.Client(base_url=url, timeout=2, trust_env=False) as http:
         try:
@@ -191,27 +215,46 @@ def run_demo(settings: Settings, stopping: Event, *, copy_token: bool) -> None:
                     pass
                 sleep(.2)
             http.headers["Authorization"] = f"Bearer {operator_token}"
-            tickets = provision(http)
             current = {row["name"]: row for row in http.get("/agents").raise_for_status().json()}
-            expected = {}
-            started = datetime.now(UTC)
-            for name, _, _ in ROLES:
-                module = name.lower()
-                directory = settings.runtime_dir / "agents" / module
-                if name in current and not (directory / "identity.key").is_file():
+            registered = {worker.name: registered_profile(worker, current) for worker in topology.workers}
+            registered_ids = {row["agent_id"] for row in current.values()}
+            expected: dict[str, str] = {}
+            root = (settings.runtime_dir / "agents").resolve()
+            directories = {}
+            for worker in topology.workers:
+                profile = registered[worker.name]
+                name = profile["name"] if profile else worker.name
+                directory = (root / worker.directory).resolve()
+                key_path = directory / "identity.key"
+                if (directory.parent != root or directory.name != worker.directory or key_path.is_symlink()
+                        or (directory / "worker.log").is_symlink()):
+                    raise RuntimeError(f"Unsafe identity directory, key or log for {name}")
+                directories[worker.name] = directory
+                if profile and not key_path.is_file():
                     raise RuntimeError(f"Missing existing identity key for {name}")
                 agent_id = fingerprint(load_key(directory).public_key().public_bytes_raw())
-                if name in current and current[name]["agent_id"] != agent_id:
+                if profile and profile["agent_id"] != agent_id:
                     raise RuntimeError(f"Existing key for {name} does not match its profile")
+                if agent_id in expected.values() or (profile is None and agent_id in registered_ids):
+                    raise RuntimeError(f"Duplicate or already registered identity key for {name}")
                 expected[name] = agent_id
-                model_env = {key: os.environ[key] for key in
-                             ("LLM_MODE", "LLM_MODEL", "LLM_OLLAMA_URL", "LLM_TIMEOUT_SECONDS")
-                             if key in os.environ}
-                if name != "Reviewer" and not model_env.get("LLM_MODE"):
-                    model_env.update({key: os.environ[key] for key in ("LLM_ENDPOINT", "LLM_TOKEN") if key in os.environ})
-                spawn(f"agents.{module}", ["--url", url, "--directory", str(directory),
-                                          "--interval", str(settings.heartbeat_seconds), "--enrollment-stdin"],
-                      agent_env | model_env, tickets.pop(name, {}))
+
+            def launch_workers(workers: tuple[Worker, ...]) -> None:
+                if not workers:
+                    return
+                tickets = provision(http, workers=workers)
+                for worker in workers:
+                    profile = registered[worker.name]
+                    name = profile["name"] if profile else worker.name
+                    directory = directories[worker.name]
+                    module = ROLE_MODULE[worker.role]
+                    spawn(f"agents.{module}", ["--url", url, "--name", name, "--directory", str(directory),
+                                              "--interval", str(settings.heartbeat_seconds), "--enrollment-stdin"],
+                          agent_env | worker_env[worker.name], tickets.get(worker.name, {}), log=directory / "worker.log")
+
+            launch_workers(tuple(worker for worker in topology.workers if registered[worker.name] is not None))
+            pending = tuple(worker for worker in topology.workers if registered[worker.name] is None)
+            started = datetime.now(UTC)
             deadline = monotonic() + 20
             paused_message = False
 
@@ -219,8 +262,7 @@ def run_demo(settings: Settings, stopping: Event, *, copy_token: bool) -> None:
                 nonlocal browser_attempted
                 if browser_attempted or not settings.serve_dashboard or copy_token or stopping.is_set():
                     return
-                if any(child.poll() is not None for child in children):
-                    raise RuntimeError("A demo process exited before browser sign-in")
+                check_children()
                 browser_attempted = True
                 response = http.post("/operator/bootstrap/issue", headers=launcher_headers)
                 code = response.raise_for_status().json()["code"]
@@ -235,11 +277,15 @@ def run_demo(settings: Settings, stopping: Event, *, copy_token: bool) -> None:
             while True:
                 if stopping.is_set():
                     return
-                if any(child.poll() is not None for child in children):
-                    raise RuntimeError("Agent failed readiness check")
+                check_children()
                 snapshot = http.get("/admin/dashboard").raise_for_status().json()
                 directory = snapshot["agents"]
-                paused = snapshot["network"]["status"] == "stopped" or any(
+                stopped = snapshot["network"]["status"] == "stopped"
+                if pending and not stopped:
+                    launch_workers(pending)
+                    pending = ()
+                    deadline = monotonic() + 20
+                paused = stopped or any(
                     row["name"] in expected and row["status"] == "suspended" for row in directory)
                 if paused:
                     deadline = monotonic() + 20
@@ -247,12 +293,10 @@ def run_demo(settings: Settings, stopping: Event, *, copy_token: bool) -> None:
                     if not paused_message:
                         if copy_token:
                             copy_operator_token(operator_token)
-                        print(f"Network is paused. Operator controls at {url if settings.serve_dashboard else url + '/docs'}."
+                        print(f"Network or worker paused. Operator controls at {url if settings.serve_dashboard else url + '/docs'}."
                               " Waiting for resume or restoration and fresh agent heartbeats.", flush=True)
                         paused_message = True
-                    if all(any(row["name"] == name and row["agent_id"] == agent_id for row in directory)
-                           for name, agent_id in expected.items()):
-                        connect_browser()
+                    connect_browser()
                 elif monotonic() >= deadline:
                     raise RuntimeError("Agent failed readiness check")
                 ready = [row for row in directory if expected.get(row["name"]) == row["agent_id"]
@@ -263,13 +307,12 @@ def run_demo(settings: Settings, stopping: Event, *, copy_token: bool) -> None:
                         copy_operator_token(operator_token)
                         print("Operator token copied. Paste it into the dashboard sign-in field.", flush=True)
                     if settings.serve_dashboard:
-                        print(f"AgentTrust ready at {url} (dashboard, backend, and three agent heartbeats).", flush=True)
+                        print(f"AgentTrust ready at {url} (dashboard, backend, and {len(expected)} agent heartbeats).", flush=True)
                     connect_browser()
                     break
                 sleep(.2)
             while not stopping.wait(.25):
-                if any(child.poll() is not None for child in children):
-                    raise RuntimeError("A demo process exited")
+                check_children(ready=True)
         except KeyboardInterrupt:
             pass
         finally:
@@ -286,8 +329,9 @@ if __name__ == "__main__":
         parser = argparse.ArgumentParser(description="Launch AgentTrust on loopback.")
         parser.add_argument("--dashboard", action="store_true", help="Serve the built dashboard on the backend port")
         parser.add_argument("--copy-token", action="store_true", help="Copy the operator token without printing it")
+        parser.add_argument("--topology", default="basic", help="basic, competitive, or a topology JSON file")
         args = parser.parse_args()
         try:
-            start_demo(dashboard=args.dashboard, copy_token=args.copy_token)
+            start_demo(dashboard=args.dashboard, copy_token=args.copy_token, topology=load_topology(args.topology))
         except (RuntimeError, ValueError, subprocess.SubprocessError, OSError, httpx.HTTPError) as exc:
             parser.exit(1, f"AgentTrust startup failed: {exc}\n")

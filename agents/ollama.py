@@ -2,7 +2,7 @@
 import asyncio
 import json
 import os
-from collections.abc import Callable, Coroutine
+from collections.abc import Callable, Coroutine, Mapping
 from time import monotonic
 from typing import Any, TypeVar
 from urllib.parse import urlsplit
@@ -119,14 +119,15 @@ class Ollama:
         return None, attempts
 
 
-def configured_ollama() -> Ollama | None:
-    mode = os.getenv("LLM_MODE")
+def configured_ollama(environment: Mapping[str, str] | None = None) -> Ollama | None:
+    env = os.environ if environment is None else environment
+    mode = env.get("LLM_MODE")
     if mode not in {None, "", "deterministic", "ollama"}:
         raise ValueError("LLM_MODE must be deterministic or ollama")
     if mode != "ollama":
         return None
-    return Ollama(os.getenv("LLM_OLLAMA_URL") or DEFAULT_URL, os.getenv("LLM_MODEL") or DEFAULT_MODEL,
-                  float(os.getenv("LLM_TIMEOUT_SECONDS") or "45"))
+    return Ollama(env.get("LLM_OLLAMA_URL") or DEFAULT_URL, env.get("LLM_MODEL") or DEFAULT_MODEL,
+                  float(env.get("LLM_TIMEOUT_SECONDS") or "45"))
 
 
 async def while_current(client: AgentClient, stage: dict, inference: Coroutine[Any, Any, Result]) -> Result:

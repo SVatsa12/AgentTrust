@@ -82,6 +82,7 @@ export function AgentNetwork({ data, client, stale, confirm, selected, setSelect
         </div>
         <p className="quiet">Repeated work can pass validation. The same owner, role, and case can earn a reputation reward once.</p>
         <dl className="key-values"><dt>Agent ID</dt><dd className="mono">{cut(agent.agent_id)}…</dd>
+          <dt>Registered role</dt><dd>{agent.role ? roleName(agent.role) : 'Custom policy'}</dd>
           <dt>Last heartbeat</dt><dd>{when(agent.last_seen)}</dd>
           <dt>Owner ID</dt><dd className="mono">{agent.owner_id}</dd><dt>Connection</dt><dd><Status value={agent.online ? 'online' : 'offline'} /></dd></dl>
         <details className="fingerprint-detail"><summary>Public-key fingerprint</summary>
@@ -143,13 +144,16 @@ function Decisions({ decisions, agents }: { decisions: Decision[]; agents: Agent
       <tbody>{item.candidates.map((candidate, index) => {
         const agent = agents.find(entry => entry.agent_id === candidate.agent_id)
         const selected = candidate.agent_id === item.chosen_id
+        const winner = item.candidates.find(entry => entry.agent_id === item.chosen_id)
         return <tr key={candidate.agent_id}><td>{candidate.eligible ? item.candidates.slice(0, index + 1).filter(entry => entry.eligible).length : '—'}</td>
           <td>{agent ? <AgentIdentity agent={agent} /> : <span className="mono">{candidate.agent_id}</span>}</td>
           <td>{words(item.capability)}</td><td>{candidate.trust_score}</td>
           <td><Status value={selected ? 'validated' : candidate.eligible ? 'available' : 'rejected'}
             label={selected ? 'Selected' : candidate.eligible ? 'Eligible alternative' : 'Excluded'} /></td>
           <td>{selected ? (item.reason === 'HIGHEST_TRUST_STABLE_ID' ? 'Highest eligible reputation, then stable agent ID' : words(item.reason))
-            : candidate.eligible ? 'Ranked below the selected agent' : candidate.reasons.map(words).join(' · ')}</td></tr>
+            : candidate.eligible ? (candidate.trust_score === winner?.trust_score
+              ? 'Tied on reputation. Stable agent ID broke the tie.' : 'Lower reputation than the selected candidate')
+              : candidate.reasons.map(words).join(' · ')}</td></tr>
       })}</tbody>
     </table></div>
     </details>)}</div>
