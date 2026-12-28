@@ -28,7 +28,7 @@ def test_four_cases_over_real_http(tmp_path: Path, monkeypatch: pytest.MonkeyPat
     for key, value in {"HOST": "127.0.0.1", "PORT": str(port), "RUNTIME_DIR": str(tmp_path),
                        "DATABASE_URL": "", "OPERATOR_TOKEN": token, "HEARTBEAT_SECONDS": ".3"}.items():
         monkeypatch.setenv(key, value)
-    for key in ("LLM_ENDPOINT", "LLM_MODEL", "LLM_TOKEN"):
+    for key in ("LLM_MODE", "LLM_ENDPOINT", "LLM_MODEL", "LLM_TOKEN", "LLM_OLLAMA_URL", "LLM_TIMEOUT_SECONDS"):
         monkeypatch.delenv(key, raising=False)
     stop = Event()
     errors: list[Exception] = []

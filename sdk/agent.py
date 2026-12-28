@@ -10,7 +10,7 @@ from typing import Any
 
 import httpx
 
-from .client import APIError, AgentClient
+from .client import APIError, AgentClient, InferenceCancelled
 from .crypto import load_key
 
 Handler = Callable[[AgentClient, dict[str, Any]], dict[str, Any] | None]
@@ -23,7 +23,7 @@ class Agent:
         self.directory = directory
         self.client = AgentClient(url, load_key(directory))
         self.interval = interval
-        self.stopping = Event()
+        self.stopping = self.client.stopping
         self.handler = handler
 
     def work(self, stage: dict[str, Any]) -> None:
@@ -33,7 +33,10 @@ class Agent:
             return
         if stage["status"] == "offered":
             stage = self.client.accept(stage)
-        payload = self.handler(self.client, stage)
+        try:
+            payload = self.handler(self.client, stage)
+        except InferenceCancelled:
+            return
         if payload is not None and not self.stopping.is_set():
             if self.client.stage_current(stage):
                 self.client.heartbeat()

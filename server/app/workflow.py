@@ -347,13 +347,44 @@ def progress(stage_id: s.Id, body: s.Progress, request: Request, actor: AgentId)
         run = assigned(session, stage, actor, s.Permission.SUBMIT)
         actionable(stage)
         expected = {"planner": "planning", "research": "extraction", "review": "verification"}
-        if body.step != expected[stage.role] or (stage.role == "review" and body.mode != "deterministic"):
+        if body.step != expected[stage.role]:
             raise HTTPException(422, "Unsupported step or mode")
+        if body.plan is not None and (stage.role != "planner" or body.plan.case_id != run.case_id
+                or body.plan.focus_company_id not in {item.company_id for item in case_for(request, run)}):
+            raise HTTPException(422, "Plan is outside the workflow scope")
+        if body.phase == "started" and (body.mode != "llm" or body.model is None or body.attempts or body.plan or body.draft):
+            raise HTTPException(422, "Invalid inference start")
+        if body.phase == "finished" and body.model is not None and (
+            not body.attempts
+            or any(item.outcome == "accepted" for item in body.attempts[:-1])
+            or (body.mode == "llm") != (body.attempts[-1].outcome == "accepted")
+            or (stage.role == "planner") != (body.plan is not None)
+        ):
+            raise HTTPException(422, "Invalid inference result")
+        if body.model is None and (body.attempts or body.draft or (stage.role == "review" and body.mode == "llm")):
+            raise HTTPException(422, "Inference model required")
+        if body.model is not None and body.phase == "finished" and (
+            (stage.role == "planner" and body.draft is not None)
+            or (stage.role == "research" and not isinstance(body.draft, s.Research))
+            or (stage.role == "review" and not isinstance(body.draft, s.Review))
+        ):
+            raise HTTPException(422, "Invalid inference draft")
         attempts = session.scalars(select(m.Event).where(
-            m.Event.run_id == run.id, m.Event.target_id == stage.id, m.Event.kind == "stage"))
-        if not any(item.detail.get("code") == "STEP_EXECUTED" for item in attempts):
-            event(session, run, s.EventType.STAGE, "STEP_EXECUTED", actor=actor,
-                  stage=stage, step=body.step, mode=body.mode)
+            m.Event.run_id == run.id, m.Event.target_id == stage.id, m.Event.kind == "stage").order_by(m.Event.id))
+        observed = {item.detail.get("code"): item for item in attempts}
+        started = observed.get("INFERENCE_STARTED")
+        code = "INFERENCE_STARTED" if body.phase == "started" else "STEP_EXECUTED"
+        if code in observed and (body.phase == "finished" or started.detail.get("model") == body.model):
+            return {"recorded": True}
+        if body.model is not None and body.phase == "finished" and (
+                started is None or started.detail.get("model") != body.model):
+            raise HTTPException(422, "Inference start required")
+        if body.phase == "started" and "STEP_EXECUTED" in observed:
+            raise HTTPException(409, "Step already executed")
+        detail = body.model_dump(mode="json", exclude_none=True, exclude={"phase"})
+        if not body.attempts:
+            detail.pop("attempts", None)
+        event(session, run, s.EventType.STAGE, code, actor=actor, stage=stage, **detail)
         return {"recorded": True}
 
 
@@ -379,11 +410,30 @@ def stage_input(stage_id: s.Id, request: Request, actor: AgentId) -> dict:
         run = assigned(session, stage, actor, s.Permission.READ_ASSIGNED)
         actionable(stage)
         result = {"case_id": run.case_id, "objective": "verified_capacity_factor"}
+        execution = session.scalar(select(m.Event).where(
+            m.Event.run_id == run.id, m.Event.target_id == stage.id, m.Event.kind == s.EventType.STAGE,
+            m.Event.detail["code"].as_string() == "STEP_EXECUTED",
+        ))
+        if execution is not None:
+            result["execution_recorded"] = True
+            if "draft" in execution.detail:
+                result["draft"] = execution.detail["draft"]
+        if stage.role in (s.Role.PLANNER, s.Role.REVIEW):
+            root = stage if stage.role == s.Role.PLANNER else current(session, run.id, s.Role.PLANNER)
+            if root is not None:
+                planning = execution if root.id == stage.id else session.scalar(select(m.Event).where(
+                    m.Event.run_id == run.id, m.Event.target_id == root.id, m.Event.kind == s.EventType.STAGE,
+                    m.Event.detail["code"].as_string() == "STEP_EXECUTED",
+                ))
+                if planning and "plan" in planning.detail:
+                    result["plan"] = planning.detail["plan"]
         if stage.role in (s.Role.RESEARCH, s.Role.REVIEW):
             result["sources"] = [x.model_dump() for x in case_for(request, run)]
         if stage.role == s.Role.REVIEW:
             result["research"] = artifact_data(find_artifact(session, stage.input_artifact_id))
         if stage.role == s.Role.PLANNER:
+            result["companies"] = [{"company_id": item.company_id, "name": item.name}
+                                   for item in case_for(request, run)]
             inputs = validated_inputs(session, run)
             if inputs:
                 result.update(research=artifact_data(inputs[0]), review=artifact_data(inputs[1]))

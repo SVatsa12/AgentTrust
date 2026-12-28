@@ -1,0 +1,28 @@
+[
+  {
+    "verdict": "accept",
+    "status": "failed",
+    "published": false,
+    "event_id": 17,
+    "mode": "llm",
+    "model": "qwen3:4b",
+    "validations": [
+      "CHECKS_MISMATCH",
+      "WRONG_VALUE",
+      "WRONG_VERDICT"
+    ]
+  },
+  {
+    "verdict": "accept",
+    "status": "failed",
+    "published": false,
+    "event_id": 17,
+    "mode": "llm",
+    "model": "qwen3:8b",
+    "validations": [
+      "CHECKS_MISMATCH",
+      "WRONG_VALUE",
+      "WRONG_VERDICT"
+    ]
+  }
+]

@@ -99,9 +99,12 @@ class LLMBrain:
                     if admissible(value):
                         return value
                 except httpx.HTTPError:
+                    logger.warning("Legacy model request failed. Using deterministic fallback.")
                     break
                 except (ValidationError, ValueError, TypeError, KeyError, IndexError):
                     continue
+            else:
+                logger.warning("Legacy model output failed validation. Using deterministic fallback.")
         return None
 
     def plan(self, case_id: str, objective: str) -> tuple[Plan, Mode]:
@@ -120,10 +123,14 @@ class LLMBrain:
 
 
 def configured_brain() -> Brain:
+    if os.getenv("LLM_MODE") == "deterministic":
+        return DeterministicBrain()
     endpoint, model = os.getenv("LLM_ENDPOINT"), os.getenv("LLM_MODEL")
     if endpoint and model:
         try:
             return LLMBrain(endpoint, model, os.getenv("LLM_TOKEN", ""))
         except ValueError:
             logger.warning("Invalid local model configuration; using deterministic mode")
+    elif endpoint or model:
+        logger.warning("Incomplete legacy model configuration; using deterministic mode")
     return DeterministicBrain()

@@ -131,6 +131,32 @@ def test_stop_persists_resume_allows_only_new_epoch(tmp_path: Path) -> None:
     asyncio.run(exercise())
 
 
+def test_inference_progress_is_scoped_and_persisted(tmp_path: Path) -> None:
+    async def exercise() -> None:
+        async with fixture(tmp_path) as (_, client, operator, actors):
+            run_id = await start(client, operator)
+            planner = actors[Role.PLANNER]
+            stage = await accept(client, planner, (await read(client, operator, run_id))["stages"][0])
+            path = f"/stages/{stage['id']}"
+            started = {"step": "planning", "mode": "llm", "phase": "started", "model": "qwen3:4b"}
+            finished = {"step": "planning", "mode": "llm", "model": "qwen3:4b",
+                        "attempts": [{"outcome": "accepted", "elapsed_ms": 10}],
+                        "plan": {"case_id": "case-a", "stages": ["research", "review"], "focus_company_id": "cedar"}}
+            assert (await client.post(path + "/progress", headers=actors[Role.REVIEW], json=started)).status_code == 403
+            assert (await client.post(path + "/progress", headers=planner, json=finished)).status_code == 422
+            assert (await client.post(path + "/progress", headers=planner, json=started)).is_success
+            outside = finished | {"plan": finished["plan"] | {"focus_company_id": "other"}}
+            assert (await client.post(path + "/progress", headers=planner, json=outside)).status_code == 422
+            assert (await client.post(path + "/progress", headers=planner, json=finished)).is_success
+            recorded = (await client.get(path + "/input", headers=planner)).raise_for_status().json()
+            assert recorded["plan"] == finished["plan"]
+            assert "sources" not in recorded and all("source_text" not in item for item in recorded["companies"])
+            assert (await client.post(f"/admin/runs/{run_id}/cancel", headers=operator,
+                                      json={"reason": "cancel inference"})).is_success
+            assert (await client.post(path + "/progress", headers=planner, json=finished)).status_code == 409
+    asyncio.run(exercise())
+
+
 async def prepare_final(client: httpx.AsyncClient, operator: dict, actors: dict) -> tuple:
     run_id = await start(client, operator)
     planner = actors[Role.PLANNER]

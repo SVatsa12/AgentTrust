@@ -20,6 +20,7 @@ from pydantic import SecretStr
 from sqlalchemy.engine import make_url
 
 from sdk.crypto import fingerprint, load_key
+from agents.ollama import configured_ollama
 from server.app.config import Settings
 from server.app.web import require_dashboard_build
 
@@ -126,6 +127,8 @@ def start_demo(stop: Event | None = None, *, dashboard: bool = False, copy_token
         raise RuntimeError("PORT must be between 1 and 65535")
     check_port(host, port)
     settings = Settings.from_env()
+    if configured_ollama() is not None and not os.getenv("EXECUTION_SECONDS"):
+        settings.execution_seconds = 240
     settings.serve_dashboard = dashboard or settings.serve_dashboard
     if settings.serve_dashboard:
         require_dashboard_build()
@@ -201,8 +204,11 @@ def run_demo(settings: Settings, stopping: Event, *, copy_token: bool) -> None:
                 if name in current and current[name]["agent_id"] != agent_id:
                     raise RuntimeError(f"Existing key for {name} does not match its profile")
                 expected[name] = agent_id
-                model_env = {key: os.environ[key] for key in ("LLM_ENDPOINT", "LLM_MODEL", "LLM_TOKEN")
-                             if key in os.environ and name != "Reviewer"}
+                model_env = {key: os.environ[key] for key in
+                             ("LLM_MODE", "LLM_MODEL", "LLM_OLLAMA_URL", "LLM_TIMEOUT_SECONDS")
+                             if key in os.environ}
+                if name != "Reviewer" and not model_env.get("LLM_MODE"):
+                    model_env.update({key: os.environ[key] for key in ("LLM_ENDPOINT", "LLM_TOKEN") if key in os.environ})
                 spawn(f"agents.{module}", ["--url", url, "--directory", str(directory),
                                           "--interval", str(settings.heartbeat_seconds), "--enrollment-stdin"],
                       agent_env | model_env, tickets.pop(name, {}))

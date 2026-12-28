@@ -1,0 +1,572 @@
+[
+  {
+    "model": "qwen3:4b",
+    "runs": [
+      {
+        "case": "case-a",
+        "run_id": "201a8a0646864cbaa26fb6f7c0a76af3",
+        "start": "cold",
+        "status": "completed",
+        "elapsed_ms": 11328,
+        "published": true,
+        "validations": [
+          true,
+          true,
+          true
+        ],
+        "steps": [
+          {
+            "event_id": 14,
+            "code": "STEP_EXECUTED",
+            "step": "planning",
+            "mode": "llm",
+            "model": "qwen3:4b",
+            "attempts": [
+              {
+                "outcome": "accepted",
+                "elapsed_ms": 4171,
+                "load_ms": 3072
+              }
+            ],
+            "plan": {
+              "case_id": "case-a",
+              "stages": [
+                "research",
+                "review"
+              ],
+              "focus_company_id": "cedar"
+            }
+          },
+          {
+            "event_id": 21,
+            "code": "STEP_EXECUTED",
+            "step": "extraction",
+            "mode": "llm",
+            "model": "qwen3:4b",
+            "attempts": [
+              {
+                "outcome": "accepted",
+                "elapsed_ms": 3047,
+                "load_ms": 249
+              }
+            ]
+          },
+          {
+            "event_id": 29,
+            "code": "STEP_EXECUTED",
+            "step": "verification",
+            "mode": "llm",
+            "model": "qwen3:4b",
+            "attempts": [
+              {
+                "outcome": "accepted",
+                "elapsed_ms": 1516,
+                "load_ms": 311
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "case": "case-b",
+        "run_id": "654b9c74cda344a9a803cd69083641bf",
+        "start": "warm",
+        "status": "completed",
+        "elapsed_ms": 8593,
+        "published": true,
+        "validations": [
+          true,
+          true,
+          true
+        ],
+        "steps": [
+          {
+            "event_id": 47,
+            "code": "STEP_EXECUTED",
+            "step": "planning",
+            "mode": "llm",
+            "model": "qwen3:4b",
+            "attempts": [
+              {
+                "outcome": "accepted",
+                "elapsed_ms": 1187,
+                "load_ms": 286
+              }
+            ],
+            "plan": {
+              "case_id": "case-b",
+              "stages": [
+                "research",
+                "review"
+              ],
+              "focus_company_id": "cedar"
+            }
+          },
+          {
+            "event_id": 54,
+            "code": "STEP_EXECUTED",
+            "step": "extraction",
+            "mode": "llm",
+            "model": "qwen3:4b",
+            "attempts": [
+              {
+                "outcome": "accepted",
+                "elapsed_ms": 3016,
+                "load_ms": 246
+              }
+            ]
+          },
+          {
+            "event_id": 62,
+            "code": "STEP_EXECUTED",
+            "step": "verification",
+            "mode": "llm",
+            "model": "qwen3:4b",
+            "attempts": [
+              {
+                "outcome": "accepted",
+                "elapsed_ms": 1359,
+                "load_ms": 252
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "case": "case-c",
+        "run_id": "9f3baec80b1244b2931e2a595e5bbca6",
+        "start": "cold",
+        "status": "completed",
+        "elapsed_ms": 9906,
+        "published": true,
+        "validations": [
+          true,
+          true,
+          true
+        ],
+        "steps": [
+          {
+            "event_id": 80,
+            "code": "STEP_EXECUTED",
+            "step": "planning",
+            "mode": "llm",
+            "model": "qwen3:4b",
+            "attempts": [
+              {
+                "outcome": "accepted",
+                "elapsed_ms": 3110,
+                "load_ms": 2039
+              }
+            ],
+            "plan": {
+              "case_id": "case-c",
+              "stages": [
+                "research",
+                "review"
+              ],
+              "focus_company_id": "cedar"
+            }
+          },
+          {
+            "event_id": 87,
+            "code": "STEP_EXECUTED",
+            "step": "extraction",
+            "mode": "llm",
+            "model": "qwen3:4b",
+            "attempts": [
+              {
+                "outcome": "accepted",
+                "elapsed_ms": 3156,
+                "load_ms": 359
+              }
+            ]
+          },
+          {
+            "event_id": 95,
+            "code": "STEP_EXECUTED",
+            "step": "verification",
+            "mode": "llm",
+            "model": "qwen3:4b",
+            "attempts": [
+              {
+                "outcome": "accepted",
+                "elapsed_ms": 1453,
+                "load_ms": 279
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "case": "case-d",
+        "run_id": "11b70eac3c3c45108019d816b87cfd64",
+        "start": "warm",
+        "status": "completed",
+        "elapsed_ms": 8046,
+        "published": true,
+        "validations": [
+          true,
+          true,
+          true
+        ],
+        "steps": [
+          {
+            "event_id": 113,
+            "code": "STEP_EXECUTED",
+            "step": "planning",
+            "mode": "llm",
+            "model": "qwen3:4b",
+            "attempts": [
+              {
+                "outcome": "accepted",
+                "elapsed_ms": 1187,
+                "load_ms": 301
+              }
+            ],
+            "plan": {
+              "case_id": "case-d",
+              "stages": [
+                "research",
+                "review"
+              ],
+              "focus_company_id": "cedar"
+            }
+          },
+          {
+            "event_id": 120,
+            "code": "STEP_EXECUTED",
+            "step": "extraction",
+            "mode": "llm",
+            "model": "qwen3:4b",
+            "attempts": [
+              {
+                "outcome": "accepted",
+                "elapsed_ms": 3078,
+                "load_ms": 269
+              }
+            ]
+          },
+          {
+            "event_id": 128,
+            "code": "STEP_EXECUTED",
+            "step": "verification",
+            "mode": "llm",
+            "model": "qwen3:4b",
+            "attempts": [
+              {
+                "outcome": "accepted",
+                "elapsed_ms": 1500,
+                "load_ms": 255
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "controls": [
+      {
+        "action": "cancel",
+        "run_id": "4351661e4e00492db0ddbfd2b9d728bb",
+        "inference_event_id": 145,
+        "operator_event_id": 148,
+        "status": "cancelled",
+        "epoch": 0,
+        "network_epoch": null
+      },
+      {
+        "action": "stop",
+        "run_id": "0b4f645cca3b42ed9198297c60a0d0de",
+        "inference_event_id": 155,
+        "operator_event_id": 158,
+        "status": "cancelled",
+        "epoch": 0,
+        "network_epoch": 1
+      }
+    ]
+  },
+  {
+    "model": "qwen3:8b",
+    "runs": [
+      {
+        "case": "case-a",
+        "run_id": "83a36f1d00b74552aace004c5a55ec43",
+        "start": "cold",
+        "status": "completed",
+        "elapsed_ms": 24437,
+        "published": true,
+        "validations": [
+          true,
+          true,
+          true
+        ],
+        "steps": [
+          {
+            "event_id": 14,
+            "code": "STEP_EXECUTED",
+            "step": "planning",
+            "mode": "llm",
+            "model": "qwen3:8b",
+            "attempts": [
+              {
+                "outcome": "accepted",
+                "elapsed_ms": 7469,
+                "load_ms": 4568
+              }
+            ],
+            "plan": {
+              "case_id": "case-a",
+              "stages": [
+                "research",
+                "review"
+              ],
+              "focus_company_id": "cedar"
+            }
+          },
+          {
+            "event_id": 21,
+            "code": "STEP_EXECUTED",
+            "step": "extraction",
+            "mode": "llm",
+            "model": "qwen3:8b",
+            "attempts": [
+              {
+                "outcome": "accepted",
+                "elapsed_ms": 11094,
+                "load_ms": 251
+              }
+            ]
+          },
+          {
+            "event_id": 29,
+            "code": "STEP_EXECUTED",
+            "step": "verification",
+            "mode": "llm",
+            "model": "qwen3:8b",
+            "attempts": [
+              {
+                "outcome": "accepted",
+                "elapsed_ms": 3203,
+                "load_ms": 205
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "case": "case-b",
+        "run_id": "c59eeadf90e2468b965939ee3d49c75b",
+        "start": "warm",
+        "status": "completed",
+        "elapsed_ms": 19532,
+        "published": true,
+        "validations": [
+          true,
+          true,
+          true
+        ],
+        "steps": [
+          {
+            "event_id": 47,
+            "code": "STEP_EXECUTED",
+            "step": "planning",
+            "mode": "llm",
+            "model": "qwen3:8b",
+            "attempts": [
+              {
+                "outcome": "accepted",
+                "elapsed_ms": 3000,
+                "load_ms": 203
+              }
+            ],
+            "plan": {
+              "case_id": "case-b",
+              "stages": [
+                "research",
+                "review"
+              ],
+              "focus_company_id": "cedar"
+            }
+          },
+          {
+            "event_id": 54,
+            "code": "STEP_EXECUTED",
+            "step": "extraction",
+            "mode": "llm",
+            "model": "qwen3:8b",
+            "attempts": [
+              {
+                "outcome": "accepted",
+                "elapsed_ms": 9984,
+                "load_ms": 184
+              }
+            ]
+          },
+          {
+            "event_id": 62,
+            "code": "STEP_EXECUTED",
+            "step": "verification",
+            "mode": "llm",
+            "model": "qwen3:8b",
+            "attempts": [
+              {
+                "outcome": "accepted",
+                "elapsed_ms": 3813,
+                "load_ms": 336
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "case": "case-c",
+        "run_id": "edd58cf2de8c4a45b24c755a786b5cd9",
+        "start": "cold",
+        "status": "completed",
+        "elapsed_ms": 23656,
+        "published": true,
+        "validations": [
+          true,
+          true,
+          true
+        ],
+        "steps": [
+          {
+            "event_id": 80,
+            "code": "STEP_EXECUTED",
+            "step": "planning",
+            "mode": "llm",
+            "model": "qwen3:8b",
+            "attempts": [
+              {
+                "outcome": "accepted",
+                "elapsed_ms": 8657,
+                "load_ms": 4897
+              }
+            ],
+            "plan": {
+              "case_id": "case-c",
+              "stages": [
+                "research",
+                "review"
+              ],
+              "focus_company_id": "cedar"
+            }
+          },
+          {
+            "event_id": 87,
+            "code": "STEP_EXECUTED",
+            "step": "extraction",
+            "mode": "llm",
+            "model": "qwen3:8b",
+            "attempts": [
+              {
+                "outcome": "accepted",
+                "elapsed_ms": 9390,
+                "load_ms": 407
+              }
+            ]
+          },
+          {
+            "event_id": 95,
+            "code": "STEP_EXECUTED",
+            "step": "verification",
+            "mode": "llm",
+            "model": "qwen3:8b",
+            "attempts": [
+              {
+                "outcome": "accepted",
+                "elapsed_ms": 3422,
+                "load_ms": 322
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "case": "case-d",
+        "run_id": "275b340058774355994ca33a9bcc0f02",
+        "start": "warm",
+        "status": "completed",
+        "elapsed_ms": 17797,
+        "published": true,
+        "validations": [
+          true,
+          true,
+          true
+        ],
+        "steps": [
+          {
+            "event_id": 113,
+            "code": "STEP_EXECUTED",
+            "step": "planning",
+            "mode": "llm",
+            "model": "qwen3:8b",
+            "attempts": [
+              {
+                "outcome": "accepted",
+                "elapsed_ms": 3110,
+                "load_ms": 324
+              }
+            ],
+            "plan": {
+              "case_id": "case-d",
+              "stages": [
+                "research",
+                "review"
+              ],
+              "focus_company_id": "cedar"
+            }
+          },
+          {
+            "event_id": 120,
+            "code": "STEP_EXECUTED",
+            "step": "extraction",
+            "mode": "llm",
+            "model": "qwen3:8b",
+            "attempts": [
+              {
+                "outcome": "accepted",
+                "elapsed_ms": 9609,
+                "load_ms": 304
+              }
+            ]
+          },
+          {
+            "event_id": 128,
+            "code": "STEP_EXECUTED",
+            "step": "verification",
+            "mode": "llm",
+            "model": "qwen3:8b",
+            "attempts": [
+              {
+                "outcome": "accepted",
+                "elapsed_ms": 3297,
+                "load_ms": 328
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "controls": [
+      {
+        "action": "cancel",
+        "run_id": "d4220ea1ab8a445eb31c4ded8073b89a",
+        "inference_event_id": 145,
+        "operator_event_id": 148,
+        "status": "cancelled",
+        "epoch": 0,
+        "network_epoch": null
+      },
+      {
+        "action": "stop",
+        "run_id": "11df09de1fce4e60a66736caf168f838",
+        "inference_event_id": 155,
+        "operator_event_id": 158,
+        "status": "cancelled",
+        "epoch": 0,
+        "network_epoch": 1
+      }
+    ]
+  }
+]

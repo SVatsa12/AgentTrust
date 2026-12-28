@@ -78,6 +78,23 @@ Normal restarts reuse the database and key files in `.runtime/`. Keep those file
 
 See the [timed demo script](docs/demo_script.md).
 
+## Local Ollama mode
+
+Start Ollama locally and use an installed `qwen3:4b` or `qwen3:8b`. To enable it in PowerShell from the repository root:
+
+```powershell
+$env:LLM_MODE = 'ollama'
+& .\.venv\Scripts\python.exe -m scripts.start_demo --dashboard
+```
+
+On Linux or macOS, use `LLM_MODE=ollama .venv/bin/python -m scripts.start_demo --dashboard`. Set `LLM_MODEL` for an explicit model override. The default native endpoint is `http://127.0.0.1:11434/api/chat`. `LLM_OLLAMA_URL` accepts an explicit loopback Ollama chat URL. The native path uses an allowlist of the two local models, disables redirects and proxies, and sends scoped synthetic inputs without credentials. Set `LLM_MODE=deterministic` for offline execution. A separately configured legacy `LLM_ENDPOINT` remains available when `LLM_MODE` is unset.
+
+Planner persists a structured delegation plan and selects a company to prioritize in review. Researcher extracts quantities from the source documents and calculates capacity factors with Decimal. Reviewer inspects the artifact against source evidence and independently calculated reference values, then supplies the verdict and findings. The existing server validator remains authoritative. The planner's context contains company names and the objective. Researchers and Reviewers receive their stage-scoped source evidence.
+
+Each native step records the requested model, worker-observed attempts, elapsed time, failure categories, and executed mode. Expand the corresponding Live Run pipeline step to inspect that evidence. Invalid structured output can be retried once within the per-step `LLM_TIMEOUT_SECONDS` budget. Fallback is explicitly marked. The launcher defaults to a 240-second stage budget in Ollama mode when `EXECUTION_SECONDS` is unset. Stop, suspension, and cancellation still invalidate the server-side assignment. The worker also closes its inference stream when it observes stale control state.
+
+See [P0A verification and benchmark evidence](docs/P0A.md).
+
 ## Independent defensive verification
 
 Run these commands from the repository root. The demo can stay closed. Commands below use the Linux/macOS virtual-environment path. In PowerShell, replace `.venv/bin/python` with `& .\.venv\Scripts\python.exe`.
@@ -113,11 +130,11 @@ Windows, Python 3.12.6, Node.js 22.16.0.
 
 | Check | Result |
 | --- | --- |
-| Backend suite | 51 passed |
+| Backend suite | 62 passed, including all 53 baseline cases and 9 P0A tests |
 | Impersonation / fake reviews / bad work | 1 / 1 / 2 cases passed |
 | Combined runner | 3/3 scenarios passed, covering 4 pytest cases |
 | TypeScript, fresh npm install and Vite production build | Passed using the repository lockfile. Vite reported chunk-size and dependency-directive warnings. |
-| Unified loopback app and Chrome | Verified sign-in, refresh, Cases A and B, duplicate rewards, discovery, suspend/restore, emergency stop/resume and recorded evidence. Same-port restart preserved identities, scores and run history. |
+| Unified loopback app and Chrome | Verified the deterministic smoke flow, native Qwen 4B execution in all three roles, and explicit fallback after an unavailable endpoint. Both native Qwen tags published all four cases in the isolated benchmark. |
 
 ```sh
 .venv/bin/python -m pytest tests -q -p no:cacheprovider
@@ -128,7 +145,7 @@ npm --prefix dashboard run build
 ## Known limitations
 
 - This is a trusted-machine prototype with one SQLite-backed backend and local key storage. Stolen bearer tokens remain replayable until expiry, and separately enrolled owners can collude. Synthetic owners are operator-managed records.
-- Verification used deterministic Planner, Researcher and Reviewer execution. An optional loopback model adapter can assist with planning or extraction using schema validation and deterministic fallback. No configured live model was available for the final run. The server validator stays authoritative.
+- Ollama runs on the local machine and latency depends on hardware and model residency. Execution telemetry is worker-reported. The server validates submitted artifacts independently.
 - The self-healing replacement bonus was deferred to preserve the verified rejection and publication path. There is no public deployment or live attack mode. Linux/macOS commands are documented; the final rehearsal ran on Windows.
 - Exclude `.runtime/`, local environment files, databases, private keys, credentials, dependencies and build output from submission. The launcher generates fresh local credentials on setup.
 

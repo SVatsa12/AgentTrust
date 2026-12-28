@@ -1,4 +1,5 @@
 from typing import Any
+from threading import Event
 
 import httpx
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
@@ -12,6 +13,10 @@ class APIError(RuntimeError):
         super().__init__(f"AgentTrust request failed (HTTP {status})")
 
 
+class InferenceCancelled(RuntimeError):
+    pass
+
+
 class AgentClient:
     def __init__(self, base_url: str, key: Ed25519PrivateKey) -> None:
         self.http = httpx.Client(base_url=base_url, timeout=5, trust_env=False)
@@ -19,6 +24,7 @@ class AgentClient:
         self.public_key = key.public_key().public_bytes_raw()
         self.agent_id = fingerprint(self.public_key)
         self.token: str | None = None
+        self.stopping = Event()
 
     def request(self, method: str, path: str, *, authenticated: bool = False,
                 body: dict[str, Any] | None = None) -> Any:
@@ -94,6 +100,6 @@ class AgentClient:
                             body={"version": stage["version"], "idempotency_key": stage["id"],
                                   "payload": payload})
 
-    def progress(self, stage_id: str, step: str, mode: str) -> None:
+    def progress(self, stage_id: str, step: str, mode: str, **evidence: Any) -> None:
         self.request("POST", f"/stages/{stage_id}/progress", authenticated=True,
-                     body={"step": step, "mode": mode})
+                     body={"step": step, "mode": mode, **evidence})

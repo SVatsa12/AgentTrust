@@ -189,9 +189,19 @@ class Accept(Contract):
     version: int = Field(strict=True, ge=1)
 
 
-class Progress(Contract):
-    step: Literal["planning", "extraction", "verification"]
-    mode: Literal["deterministic", "llm"]
+OllamaModel = Literal["qwen3:4b", "qwen3:8b"]
+
+
+class WorkflowPlan(Contract):
+    case_id: Id
+    stages: tuple[Literal["research"], Literal["review"]]
+    focus_company_id: Id
+
+
+class InferenceAttempt(Contract):
+    outcome: Literal["accepted", "invalid_output", "output_limit", "timeout", "unavailable", "http_error"]
+    elapsed_ms: int = Field(strict=True, ge=0, le=600_000)
+    load_ms: int | None = Field(default=None, strict=True, ge=0, le=600_000)
 
 
 class StageView(Accept):
@@ -236,6 +246,16 @@ class Summary(Contract):
     review_artifact_id: Id
     top_company_id: Id
     capacity_factor_pct: Percentage
+
+
+class Progress(Contract):
+    step: Literal["planning", "extraction", "verification"]
+    mode: Literal["deterministic", "llm"]
+    phase: Literal["started", "finished"] = "finished"
+    model: OllamaModel | None = None
+    attempts: list[InferenceAttempt] = Field(default_factory=list, max_length=2)
+    plan: WorkflowPlan | None = None
+    draft: Research | Review | None = None
 
 
 class Submission(Accept):

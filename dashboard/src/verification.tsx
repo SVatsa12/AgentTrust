@@ -96,11 +96,23 @@ export function Pipeline({ run, detail, agents, artifacts, events, decisions, di
       ? event.detail.code === kind
       : ['STAGE_OFFERED', 'STAGE_ACCEPTED', 'ARTIFACT_SUBMITTED', 'VALIDATION_PASSED', 'VALIDATION_FAILED', 'STAGE_CANCELLED', 'STAGE_EXPIRED', 'STAGE_TIMED_OUT'].includes(String(event.detail.code))))
     const execution = observed.find(event => event.target_id === stage?.id && event.detail.code === 'STEP_EXECUTED')
+    const inferenceStart = observed.find(event => event.target_id === stage?.id && event.detail.code === 'INFERENCE_STARTED')
     const mode = execution?.detail.mode
+    const configuredModel = execution?.detail.model ?? inferenceStart?.detail.model
+    const attempts = Array.isArray(execution?.detail.attempts) ? execution.detail.attempts : []
+    const plan = execution?.detail.plan
+    const focus = plan && typeof plan === 'object' && 'focus_company_id' in plan ? plan.focus_company_id : undefined
     return { title, status: stage?.status ?? 'pending', owner: identity(stage?.assignee_id),
       stamp: entry?.created_at, reference: artifact ? `Artifact ${cut(artifact.id)}` : stage ? `Stage ${cut(stage.id)}` : undefined, icon,
       body: stage ? <><strong>{title}</strong><span>{nameFor(agents, stage.assignee_id)} · {words(stage.status)}</span>
-        {(mode === 'deterministic' || mode === 'llm') && <span>Recorded execution mode: {mode === 'llm' ? 'Local LLM' : 'Deterministic'}</span>}
+        {(mode === 'deterministic' || mode === 'llm') && <span>Recorded execution mode: {mode === 'llm' ? 'Local LLM' : configuredModel ? 'Deterministic fallback' : 'Deterministic'}</span>}
+        {typeof configuredModel === 'string' && <span>Ollama model: {configuredModel}</span>}
+        {typeof focus === 'string' && <span>Plan review priority: {words(focus)}</span>}
+        {inferenceStart && !execution && <span>Inference started · Event #{inferenceStart.id} · {when(inferenceStart.created_at)}{stage.status === 'cancelled' && ' · Stage cancelled before a result was recorded'}</span>}
+        {attempts.map((attempt, index) => <span key={index}>
+          Attempt {index + 1} · {words(String(attempt.outcome))} · {attempt.elapsed_ms} ms
+          {typeof attempt.load_ms === 'number' && ` · model load ${attempt.load_ms} ms`}
+        </span>)}
         <span>{artifact ? `Artifact ${artifact.id} · ${words(artifact.status)}` : 'No artifact recorded for this step.'}</span>
         <span>{entry ? `${words(String(entry.detail.code))} · ${when(entry.created_at)}` : 'Event timestamp not available.'}</span></>
         : <span>No assignment recorded.</span> }
