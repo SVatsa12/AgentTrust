@@ -1,0 +1,9 @@
+category,metric,sample_size,mean,median,min,max,stdev,p95,unit
+live_llm,ollama_qwen3_4b,20,7301.55,7500.0,6562,7828,344.65,7723.5,ms
+live_llm,ollama_planner,20,959.95,937.5,922,1031,37.82,1031.0,ms
+live_llm,ollama_researcher,20,2846.1,2859.0,2781,2891,33.99,2890.05,ms
+live_llm,ollama_reviewer,20,1217.1,1211.0,1172,1266,32.91,1266.0,ms
+scalability,ranking_3_agents,15,967.53,873,500,2480,454.54,1569.3,us
+scalability,ranking_6_agents,15,1013.4,995,592,1710,327.51,1547.6,us
+scalability,ranking_10_agents,15,1028.2,1037,623,2062,379.99,1615.4,us
+scalability,ranking_20_agents,15,1320.47,1143,795,2009,396.24,1976.1,us

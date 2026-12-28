@@ -18,7 +18,7 @@ import httpx
 from sdk.client import APIError, AgentClient
 from sdk.crypto import load_key
 from scripts import start_demo
-from scripts.topology import COMPETITIVE
+from scripts.topology import BASIC, COMPETITIVE
 from server.app.validator import load_cases
 
 SCENARIOS = {
@@ -69,8 +69,12 @@ def submit_stale(url: str, runtime: Path, roster: list[dict], stage: dict) -> in
     return None
 
 
-def verify(scenario: str, mode: str, *, inspect: Callable[[str, str, dict], None] | None = None) -> dict:
+def verify(scenario: str, mode: str, *, inspect: Callable[[str, str, dict], None] | None = None,
+           baseline: str | None = None) -> dict:
     role, fault = SCENARIOS[scenario]
+    topology = BASIC if baseline == "basic" else COMPETITIVE
+    if baseline is not None and (mode != "deterministic" or fault not in {"exit", "incorrect"}):
+        raise ValueError("The recovery-disabled comparator supports deterministic worker exit and incorrect work")
     with TemporaryDirectory(prefix="agenttrust-p1-") as temporary:
         runtime = Path(temporary)
         marker = runtime / "fault.json"
@@ -86,6 +90,8 @@ def verify(scenario: str, mode: str, *, inspect: Callable[[str, str, dict], None
             "RECOVERY_TOTAL_LIMIT": "0" if fault == "exhausted" else "3",
             "EXECUTION_SECONDS": "3" if fault == "timeout" else "95", "SERVE_DASHBOARD": "false",
         }
+        if baseline is not None:
+            env.update(RECOVERY_ENABLED="false", EXECUTION_SECONDS="8")
         original = subprocess.Popen
         module = "agents.researcher" if role == "research" else "agents.reviewer"
 
@@ -95,11 +101,12 @@ def verify(scenario: str, mode: str, *, inspect: Callable[[str, str, dict], None
             return original(args, *values, **options)
 
         stopping = Event()
+        started = Event()
         errors = []
 
         def launch():
             try:
-                start_demo.start_demo(stopping, topology=COMPETITIVE, dashboard=inspect is not None)
+                start_demo.start_demo(stopping, topology=topology, dashboard=inspect is not None, ready_event=started)
             except Exception as exc:
                 errors.append(exc)
 
@@ -112,8 +119,10 @@ def verify(scenario: str, mode: str, *, inspect: Callable[[str, str, dict], None
                                   headers={"Authorization": "Bearer " + token}) as client:
                     read = lambda path: client.get(path).raise_for_status().json()
                     ready = wait_for(lambda: read("/admin/dashboard"), lambda value:
-                                     len(value["agents"]) == 6 and all(row["available"] for row in value["agents"]), 30)
-                    sleep(.4)
+                                     len(value["agents"]) == len(topology.workers) and
+                                     all(row["available"] for row in value["agents"]), 30)
+                    if not started.wait(25):
+                        raise RuntimeError("Recovery fixture launcher did not finish readiness")
                     if fault == "unavailable":
                         researchers = sorted(row["agent_id"] for row in ready["agents"] if row["role"] == "research")
                         for agent_id in researchers[1:]:
@@ -123,7 +132,7 @@ def verify(scenario: str, mode: str, *, inspect: Callable[[str, str, dict], None
                     path = f"/runs/{run_id}"
                     control = None
                     stale = None
-                    if scenario == "research_exit":
+                    if scenario == "research_exit" and baseline is None:
                         during = wait_for(lambda: read(path), lambda row: any(
                             event["detail"]["code"] == "RECOVERY_REASSIGNED" for event in row["recovery"]))
                         assert during["status"] == "running" and during["report"] is None
@@ -152,6 +161,11 @@ def verify(scenario: str, mode: str, *, inspect: Callable[[str, str, dict], None
                     events = [item for item in read("/events") if item["run_id"] == run_id]
                     terminal = next(item for item in reversed(events)
                                     if item["detail"].get("code") in {"RUN_CANCELLED", "RUN_FAILED", "RUN_COMPLETED"})
+                    if baseline is not None:
+                        assert run["status"] == "failed" and not run["report"] and not run["recovery"]
+                        return {"scenario": scenario, "topology": baseline, "mode": mode, "recovery_enabled": False,
+                                "run_id": run_id, "result": run["status"], "reason": run["reason"],
+                                "published": False, "terminal_event_id": terminal["id"], "workflow_ms": total_ms}
                     first = next(item for item in run["recovery"]
                                  if item["detail"]["code"] in {"RECOVERY_STARTED", "RECOVERY_BLOCKED"})
                     replacements = [item for item in run["recovery"] if item["detail"]["code"] == "RECOVERY_REASSIGNED"]
@@ -238,10 +252,14 @@ def main() -> None:
     parser.add_argument("--mode", choices=("deterministic", "ollama"), default="deterministic")
     parser.add_argument("--scenario", choices=SCENARIOS, action="append")
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--baseline", choices=("basic", "competitive"), help="Disable recovery for comparison")
     parser.add_argument("--browser", action="store_true", help="Inspect the selected verification scenarios in Chrome")
     args = parser.parse_args()
     if args.browser and (not args.scenario or set(args.scenario) - {"incorrect_research", "exhausted", "stop"}):
         parser.error("--browser requires explicit incorrect_research, exhausted or stop scenarios")
+    if args.baseline and (args.browser or args.mode != "deterministic" or not args.scenario or
+                          set(args.scenario) - {"research_exit", "review_exit", "incorrect_research", "incorrect_review"}):
+        parser.error("--baseline requires explicit deterministic exit or incorrect-work scenarios")
 
     def browser(url: str, token: str, run: dict) -> None:
         subprocess.run(["node", "tests/recovery-smoke.mjs"], cwd=Path(__file__).resolve().parents[1] / "dashboard",
@@ -251,13 +269,13 @@ def main() -> None:
 
     results = []
     for scenario in args.scenario or SCENARIOS:
-        result = verify(scenario, args.mode, inspect=browser if args.browser else None)
+        result = verify(scenario, args.mode, inspect=browser if args.browser else None, baseline=args.baseline)
         results.append(result)
-        print("RECOVERY_VERIFIED " + json.dumps({key: result[key] for key in (
+        print("RECOVERY_VERIFIED " + json.dumps({key: result.get(key) for key in (
             "scenario", "mode", "run_id", "result", "stale_status", "detection_ms", "rediscovery_ms",
             "replacement_accept_ms", "recovery_ms", "workflow_ms")}), flush=True)
-    if args.output:
-        args.output.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
+        if args.output:
+            args.output.write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

@@ -10,6 +10,7 @@ class Settings(BaseModel):
     host: str = "127.0.0.1"
     port: int = Field(8000, ge=1, le=65535)
     serve_dashboard: bool = False
+    local_demo_access: bool = False
     environment: Literal["development", "test", "production"] = "development"
     runtime_dir: Path = Path(".runtime")
     database_url: str = ""
@@ -23,6 +24,15 @@ class Settings(BaseModel):
     execution_seconds: int = Field(60, gt=0)
     enrollment_seconds: int = Field(300, gt=0, le=3600)
     auth_per_minute: int = Field(120, gt=0)
+    operator_login_per_minute: int = Field(10, gt=0)
+    operator_session_seconds: int = Field(4 * 60 * 60, gt=0)
+    operator_username: str = Field("operator", min_length=1, max_length=128)
+    operator_password: SecretStr | None = None
+    operator_password_hash: SecretStr | None = None
+    admin_email: str | None = None
+    admin_full_name: str = Field("Administrator", min_length=2, max_length=120)
+    admin_password: SecretStr | None = None
+    admin_password_hash: SecretStr | None = None
     operator_token: SecretStr = Field(default_factory=lambda: SecretStr(secrets.token_urlsafe(48)), min_length=32)
     heartbeat_seconds: float = Field(1, gt=0, le=5)
     recovery_enabled: bool = False

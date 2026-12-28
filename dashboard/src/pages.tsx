@@ -2,12 +2,12 @@ import { useCallback, useMemo, useState, type FormEvent } from 'react'
 import { ChevronDown, CircleCheck, Fingerprint,
   Play, ShieldAlert, ShieldCheck, ShieldOff, Terminal, Users } from 'lucide-react'
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import type { Agent, Api, Artifact, Decision, Event, History, Rating, Receipt, Report, Run, Snapshot } from './api'
+import type { Agent, Api, Artifact, Decision, Event, History, Rating, Receipt, Report, Run, Snapshot, UserProfile } from './api'
 import { useResource } from './hooks'
 import { ActivityList, AgentIdentity, Empty, Identicon, Panel, RunRows, Status, Topology, cut, nameFor, roleName, severity, when, words, type Confirmation } from './components'
 import { Pipeline, RecoveryTimeline, ValidationGate } from './verification'
 
-type Common = { data: Snapshot; events: Event[]; client: Api; stale: boolean; refresh: () => void; confirm: (item: Confirmation) => void }
+type Common = { data: Snapshot; events: Event[]; client: Api; stale: boolean; refresh: () => void; confirm: (item: Confirmation) => void; user: UserProfile }
 const noRun = (runs: Run[]) => runs.find(run => run.status === 'running') ?? runs.find(run => run.stages.some(stage => stage.requester_id))
 
 function Feedback({ ratings, agents }: { ratings: Rating[] | null; agents: Agent[] }) {
@@ -50,7 +50,7 @@ function ReputationReceipts({ receipts, agents }: { receipts: Receipt[]; agents:
   })}</div>
 }
 
-export function AgentNetwork({ data, client, stale, confirm, selected, setSelected }: Common & {
+export function AgentNetwork({ data, client, stale, confirm, user, selected, setSelected }: Common & {
   selected?: string; setSelected: (id: string) => void
 }) {
   const agent = data.agents.find(a => a.agent_id === selected) ?? data.agents[0]
@@ -91,13 +91,13 @@ export function AgentNetwork({ data, client, stale, confirm, selected, setSelect
         </details>
         <div><h4>Capabilities</h4><div className="chips">{agent.capabilities.map(x => <span key={x}>{words(x)}</span>)}</div></div>
         <div><h4>Permissions</h4><div className="chips">{agent.permissions.map(x => <span key={x}>{words(x)}</span>)}</div></div>
-        <button className={`button ${agent.status === 'active' ? 'danger' : 'secondary'}`} disabled={stale || data.network.status === 'stopped'}
+        {user.can_control_demo && <button className={`button ${agent.status === 'active' ? 'danger' : 'secondary'}`} disabled={stale || data.network.status === 'stopped'}
           onClick={() => confirm({ title: agent.status === 'active' ? `Suspend ${agent.name}?` : `Restore ${agent.name}?`,
             description: agent.status === 'active' ? 'This will cancel active workflows affected by this agent.' : 'The agent can accept fresh work after a new heartbeat.',
             action: agent.status === 'active' ? 'Suspend agent' : 'Restore agent', danger: agent.status === 'active',
             path: `/agents/${encodeURIComponent(agent.agent_id)}/${agent.status === 'active' ? 'suspend' : 'restore'}` })}>
           {agent.status === 'active' ? <ShieldOff size={16} /> : <ShieldCheck size={16} />}
-          {agent.status === 'active' ? 'Suspend agent' : 'Restore agent'}</button>
+          {agent.status === 'active' ? 'Suspend agent' : 'Restore agent'}</button>}
         {resource.error && <p role="alert" className="error-text">{resource.error}</p>}
         <div><h4>Verified work history</h4>
           <p className="quiet">{agent.validated_work} verified · {agent.rejected_work} rejected · {agent.reward_eligible_work} reward-eligible</p>
@@ -167,7 +167,7 @@ function Decisions({ decisions, agents }: { decisions: Decision[]; agents: Agent
     </details>)}</div>
 }
 
-export function Workflows({ data, events, client, stale, refresh, confirm, selected, setSelected }: Common & {
+export function Workflows({ data, events, client, stale, refresh, confirm, user, selected, setSelected }: Common & {
   selected?: string; setSelected: (id: string) => void
 }) {
   const snapshotRun = data.runs.find(r => r.id === selected) ?? (!selected ? data.runs[0] : undefined)
@@ -232,9 +232,10 @@ export function Workflows({ data, events, client, stale, refresh, confirm, selec
     </section>
     {run && <div className="run-strip"><div><strong>Inspecting workflow · {words(run.case_id)}</strong><span className="mono">{cut(run.id)}</span></div>
         <span>Started {when(run.created_at)} · workflow epoch {run.epoch}</span><Status value={run.status} />
-          {['running', 'created'].includes(run.status) && <button className="button danger" disabled={stale || data.network.status === 'stopped'}
-            onClick={() => confirm({ title: 'Cancel workflow?', description: `Unfinished stages for ${words(run.case_id)} will be cancelled. Committed results stay in history.`,
-              action: 'Cancel workflow', path: `/runs/${encodeURIComponent(run.id)}/cancel`, danger: true })}>Cancel workflow</button>}
+          {['running', 'created'].includes(run.status) && (user.can_control_demo || (Boolean(user.id) && run.owner_user_id === user.id)) &&
+            <button className="button danger" disabled={stale || data.network.status === 'stopped'}
+              onClick={() => confirm({ title: 'Cancel workflow?', description: `Unfinished stages for ${words(run.case_id)} will be cancelled. Committed results stay in history.`,
+                action: 'Cancel workflow', path: `/runs/${encodeURIComponent(run.id)}/cancel`, danger: true })}>Cancel workflow</button>}
         {run.completed_at && <span>Closed {when(run.completed_at)}</span>}</div>}
     {!run && selected && <p className="quiet" role="status">Waiting for the selected run’s snapshot.</p>}
     <Pipeline key={runId} run={run} detail={confirmed} agents={data.agents} artifacts={result?.[2] ?? []}

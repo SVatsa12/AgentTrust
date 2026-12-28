@@ -119,3 +119,13 @@
 - The first unavailable-candidate fixture revealed that readiness treated any intentionally suspended worker as an initial pause. Updated the launcher to count registered suspended workers separately and reran the isolated scenarios. The stale-result proof was then tightened to submit while the replacement workflow was still running.
 - Ten deterministic competitive runs and four native Qwen3:4b runs produced actual recovery, exhaustion and control evidence. In the native run set, all three publication-eligible runs published and the emergency-stopped run stayed cancelled. A revoked identity received HTTP 409 after network resume. Shared-endpoint failure caused no agent cycling with either fallback setting.
 - The final backend suite passed 84 tests, all three original defensive scenarios passed, and TypeScript, production build, original Chrome smoke and recovery Chrome checks passed. See [P1](P1.md) for per-scenario timing, sample sizes and traceability.
+
+
+### P2 comprehensive evaluation, hardening, and submission readiness
+
+- Audited server, authentication, workflow state machine, SQLite transactions, request body limits, Ollama stream handling, and frontend evidence on `feature/competing-agents`.
+- Added `RequestBodyLimit` (256 KB) in `server/app/request_limits.py`, WAL read-snapshot `BEGIN` in `server/app/db.py`, fixed `reap()` in `server/app/workflow.py` so an elapsed Planner deadline does not terminate a workflow with an active child stage when `recovery_enabled=False`, and scoped `throttle()` in `server/app/security.py` by source IP to prevent unauthenticated per-agent lockout.
+- Added 6 targeted P2 regression tests (`test_backend.py` and `tests/test_p2_hardening.py`). Full backend suite passed **90/90** in 46.62s; all three defensive runners and `attacks.run_all` passed (3/3).
+- Executed isolated concurrency (1, 2, 5, 10 simultaneous requests), scalability (3, 6, 10, 20 authenticated workers with `psutil` RSS/CPU), comparative architecture (Configs A/B/C + availability), 20 warm live `qwen3:4b` runs (20/20 published, 60/60 LLM steps, 0 retries/fallbacks, mean 7,301.55 ms), 10 deterministic recovery scenarios, and 10 live `qwen3:4b` recovery trials (3 rounds × 3 eligible + 1 emergency stop).
+- Verified `npm run typecheck`, `npm run build`, basic/competitive/recovery Chrome smoke tests, `pip_audit` (0 CVEs), `npm audit` (0 CVEs), `git ls-files` secret scan (0 findings), and a clean temporary checkout installation and test run.
+- Published [P2](P2.md), [p2_evaluation_results.json](p2_evaluation_results.json), [p2_metrics.csv](p2_metrics.csv), and 5 SVG charts under `docs/charts/`.

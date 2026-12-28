@@ -9,8 +9,9 @@ try {
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   await page.goto(RECOVERY_TEST_URL)
-  await page.getByLabel('Operator token').fill(RECOVERY_TEST_TOKEN)
-  await page.getByRole('button', { name: 'Connect to network', exact: true }).click()
+  await page.getByRole('button', { name: 'Use a recovery token instead', exact: true }).click()
+  await page.getByLabel('Recovery token').fill(RECOVERY_TEST_TOKEN)
+  await page.getByRole('button', { name: 'Connect with recovery token', exact: true }).click()
   const history = page.locator('section').filter({ has: page.getByRole('heading', { name: 'Recovery history', exact: true }) })
   await history.getByText(new RegExp(RECOVERY_TEST_RUN.slice(0, 8))).first().waitFor()
   await history.getByText(/Incorrect research|Heartbeat expired/).first().waitFor()

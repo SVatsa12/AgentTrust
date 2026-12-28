@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="320" viewBox="0 0 680 320">
+<rect width="100%" height="100%" fill="#faf8f3" rx="8"/>
+<text x="70" y="28" font-family="system-ui, -apple-system, sans-serif" font-size="16" font-weight="700" fill="#1c1917">Live Qwen3:4b Warm Latency (n = 20 workflows)</text>
+<text x="70" y="46" font-family="system-ui, -apple-system, sans-serif" font-size="12" fill="#57534e">Mean per-stage inference and end-to-end workflow duration (warm-up excluded)</text>
+<line x1="70" y1="265" x2="650" y2="265" stroke="#d6d3cd" stroke-width="1"/>
+<rect x="110.5" y="242.1" width="64.0" height="22.9" fill="#1f5e3b" rx="4"/>
+<text x="142.5" y="236.1" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#1c1917">960 ms</text>
+<text x="142.5" y="285" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12" fill="#44403c">Planner</text>
+<rect x="255.5" y="197.2" width="64.0" height="67.8" fill="#1f5e3b" rx="4"/>
+<text x="287.5" y="191.2" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#1c1917">2846 ms</text>
+<text x="287.5" y="285" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12" fill="#44403c">Researcher</text>
+<rect x="400.5" y="236.0" width="64.0" height="29.0" fill="#1f5e3b" rx="4"/>
+<text x="432.5" y="230.0" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#1c1917">1217 ms</text>
+<text x="432.5" y="285" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12" fill="#44403c">Reviewer</text>
+<rect x="545.5" y="91.1" width="64.0" height="173.9" fill="#1f5e3b" rx="4"/>
+<text x="577.5" y="85.1" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="11" font-weight="600" fill="#1c1917">7302 ms</text>
+<text x="577.5" y="285" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="12" fill="#44403c">E2E Workflow</text>
+</svg>

@@ -10,6 +10,11 @@ class AgentStatus(StrEnum):
     SUSPENDED = "suspended"
 
 
+class UserRole(StrEnum):
+    USER = "user"
+    ADMIN = "admin"
+
+
 class Capability(StrEnum):
     PLAN = "plan"
     COORDINATE = "coordinate"

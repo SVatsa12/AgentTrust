@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
-import { Activity, ArrowRight, CircleAlert, CircleStop, GitBranch, LockKeyhole, LogOut,
+import { Activity, ArrowRight, CircleAlert, CircleStop, Eye, EyeOff, GitBranch, LockKeyhole, LogOut,
   Network, Play, Radio, Shield, ShieldAlert, ShieldCheck } from 'lucide-react'
-import { api, type OperatorAccess } from './api'
+import { api, ApiError, type OperatorAccess } from './api'
 import { Confirm, Empty, Status, when, words, type Confirmation } from './components'
 import { useDashboard } from './hooks'
 import { AgentNetwork, SecurityCenter, Workflows } from './pages'
@@ -22,34 +22,158 @@ function route(): Page {
 function Brand() {
   return <div className="brand"><span className="brand-mark"><ShieldCheck size={23} strokeWidth={1.8} /></span><div><strong>AgentTrust</strong></div></div>
 }
-function Login({ onConnect, notice }: { onConnect: (token: string) => void; notice: string }) {
-  const [value, setValue] = useState('')
+function Login({ onConnect, notice }: { onConnect: (access: OperatorAccess) => void; notice: string }) {
+  const [mode, setMode] = useState<'signin' | 'register' | 'recovery'>('signin')
+  const [username, setUsername] = useState('')
+  const [fullName, setFullName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirm, setShowConfirm] = useState(false)
+  const [tokenValue, setTokenValue] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  async function submit(event: FormEvent) {
+
+  const switchMode = (next: 'signin' | 'register' | 'recovery') => {
+    setMode(next)
+    setError('')
+    setPassword('')
+    setConfirmPassword('')
+    setShowPassword(false)
+    setShowConfirm(false)
+  }
+
+  async function submitCredentials(event: FormEvent) {
     event.preventDefault()
-    const token = value.trim()
+    const user = username.trim()
+    if (!user || !password || busy) return
+    setBusy(true); setError('')
+    try {
+      const session = await api(null, () => {}).login(user, password)
+      setPassword('')
+      onConnect(session)
+    } catch (problem) {
+      if (problem instanceof ApiError && problem.status === 401) {
+        setError('Invalid email or password.')
+      } else if (problem instanceof ApiError && problem.status === 429) {
+        setError('Too many sign-in attempts. Wait a minute and try again.')
+      } else {
+        setError(problem instanceof Error ? problem.message : 'Sign-in failed.')
+      }
+    } finally { setBusy(false) }
+  }
+
+  async function submitRegister(event: FormEvent) {
+    event.preventDefault()
+    const name = fullName.trim()
+    const mail = email.trim()
+    if (!name || !mail || !password || !confirmPassword || busy) return
+    if (password !== confirmPassword) {
+      setError('Passwords do not match.')
+      return
+    }
+    setBusy(true); setError('')
+    try {
+      const session = await api(null, () => {}).register(name, mail, password)
+      setPassword(''); setConfirmPassword('')
+      onConnect(session)
+    } catch (problem) {
+      if (problem instanceof ApiError && problem.status === 409) {
+        setError('An account with this email already exists.')
+      } else if (problem instanceof ApiError && problem.status === 422) {
+        setError('Use a valid email and a password of 10+ chars with upper, lower, number, and symbol.')
+      } else if (problem instanceof ApiError && problem.status === 429) {
+        setError('Too many registration attempts. Wait a minute and try again.')
+      } else {
+        setError(problem instanceof Error ? problem.message : 'Registration failed.')
+      }
+    } finally { setBusy(false) }
+  }
+
+  async function submitRecovery(event: FormEvent) {
+    event.preventDefault()
+    const token = tokenValue.trim()
     if (!token || busy) return
     setBusy(true); setError('')
     try {
-      await api({ token }, () => {}).snapshot()
-      setValue('')
-      onConnect(token)
+      const session = await api(null, () => {}).recover(token)
+      setTokenValue('')
+      onConnect(session)
     } catch (problem) { setError(problem instanceof Error ? problem.message : 'Connection failed.') }
     finally { setBusy(false) }
   }
+
   return <main className="login-layout"><div className="login-nav"><Brand /><span className="local-tag"><Radio size={14} /> Local network</span></div>
     <div className="login-content"><div className="login-story">
       <div className="login-symbol"><ShieldCheck size={40} strokeWidth={1.4} /></div>
       <h1>Verified work,<br />visible evidence.</h1><p>Follow autonomous research and inspect the evidence behind each verified result.</p>
       <div className="login-features"><span><Network size={16} /> Live collaboration</span><span><Activity size={16} /> Auditable activity</span></div>
     </div><section className="login-panel"><div className="metric-icon blue"><LockKeyhole size={19} /></div>
-      <h2>Operator sign-in</h2><p>Open the browser tab started by the local demo launcher. You can also sign in with a recovery token.</p>
-      <form onSubmit={submit}><label htmlFor="operator-token">Operator token</label>
-        <input id="operator-token" type="password" placeholder="Enter operator token" autoComplete="off" maxLength={512} required value={value} onChange={e => setValue(e.target.value)} />
-        {(error || notice) && <p className="error-text" role="alert">{error || notice}</p>}
-        <button className="button primary" disabled={busy || !value.trim()}>{busy ? 'Connecting…' : 'Connect to network'} <ArrowRight size={17} /></button>
-      </form><small><Shield size={13} /> Token kept in memory for this tab</small>
+      {mode === 'signin' && <>
+        <h2>Welcome to AgentTrust</h2><p>Sign in with your account or operator credentials, or open the tab started by the local demo launcher.</p>
+        <form onSubmit={submitCredentials}>
+          <label htmlFor="operator-username">Email or username</label>
+          <input id="operator-username" type="text" placeholder="Enter email or username" autoComplete="username" maxLength={254} required value={username} onChange={e => setUsername(e.target.value)} />
+          <label htmlFor="operator-password">Password</label>
+          <div className="password-field">
+            <input id="operator-password" type={showPassword ? 'text' : 'password'} placeholder="Enter password" autoComplete="current-password" maxLength={256} required value={password} onChange={e => setPassword(e.target.value)} />
+            <button type="button" className="icon-button password-toggle" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(value => !value)}>
+              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
+          </div>
+          {(error || notice) && <p className="error-text" role="alert">{error || notice}</p>}
+          <button className="button primary" disabled={busy || !username.trim() || !password}>{busy ? 'Signing in…' : 'Sign in'} <ArrowRight size={17} /></button>
+        </form>
+        <div className="login-secondary">
+          <button type="button" className="text-link recovery-toggle" onClick={() => switchMode('register')}>Create account</button>
+          <button type="button" className="text-link recovery-toggle" onClick={() => switchMode('recovery')}>Use a recovery token instead</button>
+        </div>
+        <small><Shield size={13} /> Session protected with HttpOnly cookies and CSRF</small>
+      </>}
+      {mode === 'register' && <>
+        <h2>Create account</h2><p>Register a new AgentTrust user account to initiate research workflows and inspect verification evidence.</p>
+        <form onSubmit={submitRegister}>
+          <label htmlFor="register-name">Full name</label>
+          <input id="register-name" type="text" placeholder="Enter full name" autoComplete="name" maxLength={120} required value={fullName} onChange={e => setFullName(e.target.value)} />
+          <label htmlFor="register-email">Email address</label>
+          <input id="register-email" type="email" placeholder="you@example.com" autoComplete="email" maxLength={254} required value={email} onChange={e => setEmail(e.target.value)} />
+          <label htmlFor="register-password">Password</label>
+          <div className="password-field">
+            <input id="register-password" type={showPassword ? 'text' : 'password'} placeholder="Create a strong password" autoComplete="new-password" maxLength={128} required value={password} onChange={e => setPassword(e.target.value)} />
+            <button type="button" className="icon-button password-toggle" aria-label={showPassword ? 'Hide password' : 'Show password'} onClick={() => setShowPassword(value => !value)}>
+              {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
+          </div>
+          <label htmlFor="register-confirm">Confirm password</label>
+          <div className="password-field">
+            <input id="register-confirm" type={showConfirm ? 'text' : 'password'} placeholder="Confirm password" autoComplete="new-password" maxLength={128} required value={confirmPassword} onChange={e => setConfirmPassword(e.target.value)} />
+            <button type="button" className="icon-button password-toggle" aria-label={showConfirm ? 'Hide confirm password' : 'Show confirm password'} onClick={() => setShowConfirm(value => !value)}>
+              {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
+            </button>
+          </div>
+          <p className="quiet">Use 10+ characters with uppercase, lowercase, number, and symbol.</p>
+          {(error || notice) && <p className="error-text" role="alert">{error || notice}</p>}
+          <button className="button primary" disabled={busy || !fullName.trim() || !email.trim() || !password || !confirmPassword}>{busy ? 'Creating account…' : 'Create account'} <ArrowRight size={17} /></button>
+        </form>
+        <div className="login-secondary">
+          <button type="button" className="text-link recovery-toggle" onClick={() => switchMode('signin')}>Back to sign in</button>
+        </div>
+        <small><Shield size={13} /> Passwords hashed with Argon2id on the server</small>
+      </>}
+      {mode === 'recovery' && <>
+        <h2>Recovery token sign-in</h2><p>Enter an operator recovery token for emergency administrative access.</p>
+        <form onSubmit={submitRecovery}>
+          <label htmlFor="operator-token">Recovery token</label>
+          <input id="operator-token" type="password" placeholder="Enter recovery token" autoComplete="off" maxLength={512} required value={tokenValue} onChange={e => setTokenValue(e.target.value)} />
+          {(error || notice) && <p className="error-text" role="alert">{error || notice}</p>}
+          <button className="button primary" disabled={busy || !tokenValue.trim()}>{busy ? 'Connecting…' : 'Connect with recovery token'} <ArrowRight size={17} /></button>
+        </form>
+        <div className="login-secondary">
+          <button type="button" className="text-link recovery-toggle" onClick={() => switchMode('signin')}>Back to sign in</button>
+        </div>
+        <small><Shield size={13} /> Recovery token kept in memory for this tab</small>
+      </>}
     </section></div></main>
 }
 
@@ -98,7 +222,7 @@ function Console({ access, onExpired, onExit }: { access: OperatorAccess; onExpi
     setSigningOut(true)
     setLogoutError('')
     try {
-      if ('csrf' in access) await client.logout()
+      await client.logout()
       onExit()
     } catch (error) {
       setLogoutError(error instanceof Error ? error.message : 'Sign out failed. Try again.')
@@ -109,15 +233,15 @@ function Console({ access, onExpired, onExit }: { access: OperatorAccess; onExpi
       <Brand /><nav className="primary-nav" aria-label="Dashboard navigation">{nav.map(item =>
         <button key={item.key} onClick={() => go(item.key)} aria-current={page === item.key ? 'page' : undefined}>
           <item.icon size={16} strokeWidth={1.8} />{item.name}</button>)}</nav>
-      <div className="header-actions"><span className="operator"><ShieldCheck size={15} /> Operator session</span>
+      <div className="header-actions"><span className="operator"><ShieldCheck size={15} /> {access.user.full_name}</span>
         {stale ? <Status value="failed" label="Backend unavailable" /> : data ? <Status value={data.network.status} label={stopped ? 'Network stopped' : 'Network running'} /> : <Status value="pending" label="Connecting" />}
-        <button className={`button ${stopped ? 'secondary' : 'danger'}`} disabled={!data || stale || busy}
+        {access.user.can_control_demo && <button className={`button ${stopped ? 'secondary' : 'danger'}`} disabled={!data || stale || busy}
           onClick={() => confirm(stopped
             ? { title: 'Resume the network?', description: 'The server will allow fresh workflows. Previously cancelled work stays closed.',
               action: 'Resume network', path: '/network/resume' }
             : { title: 'Stop the entire network?', description: 'The server will cancel active workflows and reject new work until an operator resumes the network.',
               danger: true, action: 'Emergency stop', path: '/network/stop' })}>
-          {stopped ? <Play size={15} /> : <CircleStop size={15} />}<span>{stopped ? 'Resume network' : 'Emergency stop'}</span></button>
+          {stopped ? <Play size={15} /> : <CircleStop size={15} />}<span>{stopped ? 'Resume network' : 'Emergency stop'}</span></button>}
         <button className="icon-button" aria-label="Sign out" onClick={signOut} disabled={signingOut}><LogOut size={17} /></button>
       </div>
     </header><main className="content" id="main-content">
@@ -142,7 +266,7 @@ function Console({ access, onExpired, onExit }: { access: OperatorAccess; onExpi
         </div>
       </section>}
       {!data ? <Empty icon="network" title={error ? 'Network snapshot unavailable' : 'Loading network snapshot'}>{error ? 'Polling will resume when the backend is reachable.' : 'Reading agents, workflows and network state.'}</Empty> : (() => {
-        const common = { data, events, client, stale, refresh: requestRefresh, confirm }
+        const common = { data, events, client, stale, refresh: requestRefresh, confirm, user: access.user }
         switch(page) {
           case 'agent-directory': return <AgentNetwork {...common} key={agent ?? 'default'} selected={agent} setSelected={setAgent} />
           case 'live-run': return <Workflows {...common} selected={run} setSelected={setRun} />
@@ -210,5 +334,5 @@ export default function App() {
     return () => { attempt++; window.removeEventListener('hashchange', onHash) }
   }, [])
   if (checking) return <main className="login-layout"><div className="login-nav"><Brand /></div><Empty icon="lock" title="Checking operator session" /></main>
-  return access ? <Console access={access} onExpired={expire} onExit={exit} /> : <Login onConnect={token => setAccess({ token })} notice={notice} />
+  return access ? <Console access={access} onExpired={expire} onExit={exit} /> : <Login onConnect={setAccess} notice={notice} />
 }

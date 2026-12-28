@@ -20,8 +20,17 @@ export const agentSchema = z.object({
 const stage = z.object({ id: text, run_id: text, role, status: stageStatus, version: number,
   attempt: number.int().default(1),
   assignee_id: nullable, requester_id: nullable.optional(), deadline: stamp.nullable(), offer_deadline: stamp.nullable().optional() })
-const run = z.object({ id: text, case_id: text, dataset_version: text, status, epoch: number, stages: z.array(stage) })
+const run = z.object({ id: text, case_id: text, dataset_version: text, status, epoch: number,
+  owner_user_id: nullable.optional(), stages: z.array(stage) })
 const option = z.object({ case_id: text, dataset_version: text, objective: z.literal('verified_capacity_factor') })
+export const userSchema = z.object({
+  id: nullable.optional(),
+  email: nullable.optional(),
+  full_name: text,
+  role: z.enum(['user', 'admin']),
+  can_control_demo: z.boolean(),
+})
+export type UserProfile = z.infer<typeof userSchema>
 export const snapshotSchema = z.object({
   network: z.object({ status: state, epoch: number }), agents: z.array(agentSchema),
   workflow_counts: z.record(text, number), cases: z.array(option),
@@ -93,17 +102,16 @@ export type Artifact = z.infer<typeof artifact>
 export type RunDetail = z.infer<typeof details>
 
 export class ApiError extends Error {
-  constructor(readonly status: number, message: string) { super(message) }
+  constructor(readonly status: number, message: string, readonly code?: string) { super(message) }
 }
 
-export type OperatorAccess = { token: string } | { csrf: string }
+export type OperatorAccess = { csrf: string; user: UserProfile }
 
-export function api(access: OperatorAccess | string | null, unauthorized: () => void) {
-  const token = typeof access === 'string' ? access : access && 'token' in access ? access.token : null
-  const csrf = access && typeof access !== 'string' && 'csrf' in access ? access.csrf : null
+export function api(access: OperatorAccess | null, unauthorized: () => void) {
+  let csrf = access?.csrf
   async function request<T>(path: string, schema: z.ZodType<T>, signal?: AbortSignal, body?: object): Promise<T> {
-    const headers = { ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(body ? { 'Content-Type': 'application/json' } : {}), ...(csrf && body ? { 'X-AgentTrust-CSRF': csrf } : {}) }
+    const headers = { ...(body ? { 'Content-Type': 'application/json' } : {}),
+      ...(csrf && body ? { 'X-AgentTrust-CSRF': csrf } : {}) }
     let response: Response
     try {
       response = await fetch('/api' + path, { headers, method: body ? 'POST' : 'GET',
@@ -120,19 +128,26 @@ export function api(access: OperatorAccess | string | null, unauthorized: () => 
     if (response.status === 502 || response.status === 504) throw new ApiError(response.status, 'Local backend is offline.')
     const data: unknown = response.status === 204 ? undefined : await response.json().catch(() => null)
     if (!response.ok) {
-      const failure = z.object({ message: text.optional(), status: text.optional(), event_id: number.optional() }).safeParse(data)
+      const failure = z.object({ code: text.optional(), message: text.optional(), status: text.optional(), event_id: number.optional() }).safeParse(data)
       throw new ApiError(response.status, failure.success && failure.data.event_id !== undefined
         ? `${failure.data.status ?? 'Request declined'} · event #${failure.data.event_id}`
-        : failure.success && failure.data.message ? `${failure.data.message} (HTTP ${response.status})` : `Request failed (HTTP ${response.status}).`)
+        : failure.success && failure.data.message ? `${failure.data.message} (HTTP ${response.status})` : `Request failed (HTTP ${response.status}).`,
+      failure.success ? failure.data.code : undefined)
     }
     const parsed = schema.safeParse(data)
     if (!parsed.success) throw new ApiError(0, 'The backend returned an incomplete or incompatible response.')
     return parsed.data
   }
   const id = encodeURIComponent
+  const sessionResult = z.object({ csrf: text, user: userSchema })
   return {
-    exchange: (code: string) => request('/operator/bootstrap/exchange', z.object({ csrf: text }), undefined, { code }).then(({ csrf }) => ({ csrf })),
-    session: () => request('/operator/session', z.object({ csrf: text })).then(({ csrf }) => ({ csrf })),
+    login: (username: string, password: string) =>
+      request('/operator/login', sessionResult, undefined, { username, password }),
+    register: (full_name: string, email: string, password: string) =>
+      request('/operator/register', sessionResult, undefined, { full_name, email, password }),
+    exchange: (code: string) => request('/operator/bootstrap/exchange', sessionResult, undefined, { code }),
+    recover: (token: string) => request('/operator/recovery', sessionResult, undefined, { token }),
+    session: () => request('/operator/session', sessionResult),
     logout: () => request('/operator/logout', z.undefined(), undefined, {}),
     snapshot: (signal?: AbortSignal) => request('/admin/dashboard', snapshotSchema, signal),
     events: (cursor: number, signal?: AbortSignal) => request(`/events?after_id=${cursor}`, z.array(event), signal),
@@ -144,8 +159,20 @@ export function api(access: OperatorAccess | string | null, unauthorized: () => 
     receipts: (scope: { agent_id: string } | { run_id: string }, signal?: AbortSignal) =>
       request('/admin/dashboard/reputation?' + new URLSearchParams(scope), z.array(receipt), signal),
     ratings: (agentId: string, signal?: AbortSignal) => request(`/agents/${id(agentId)}/ratings`, z.array(rating), signal),
-    start: (selected: z.infer<typeof option>) => request('/runs', z.object({ id: text, status, reason: nullable }),
-      undefined, { case_id: selected.case_id, dataset_version: selected.dataset_version }),
+    start: async (selected: z.infer<typeof option>) => {
+      const result = z.object({ id: text, status, reason: nullable })
+      const body = { case_id: selected.case_id, dataset_version: selected.dataset_version }
+      const previousCsrf = csrf
+      try {
+        return await request('/runs', result, undefined, body)
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.status !== 403 || error.code !== 'OPERATOR_CSRF' || !access) throw error
+        const session = await request('/operator/session', sessionResult)
+        if (session.user.id !== access.user.id || session.user.role !== access.user.role || session.csrf === previousCsrf) throw error
+        csrf = session.csrf
+        return request('/runs', result, undefined, body)
+      }
+    },
     control: (path: string, reason: string) => request('/admin' + path, control, undefined, { reason }),
   }
 }

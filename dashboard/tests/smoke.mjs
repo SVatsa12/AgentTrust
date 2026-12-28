@@ -5,6 +5,7 @@ import { chromium } from 'playwright'
 const bootstrap = process.env.DASHBOARD_TEST_BOOTSTRAP
 const origin = bootstrap ? new URL(bootstrap).origin : process.env.DASHBOARD_TEST_URL || 'http://127.0.0.1:5173'
 const token = process.env.OPERATOR_TOKEN
+const agentCount = Number(process.env.DASHBOARD_TEST_AGENTS || 3)
 assert(bootstrap || token, 'Supply the isolated demo launcher link or set OPERATOR_TOKEN for manual sign-in.')
 const browser = await chromium.launch({
   channel: process.env.DASHBOARD_BROWSER_CHANNEL || 'chrome',
@@ -42,11 +43,12 @@ try {
     assert.equal(new URL(page.url()).hash, '')
     await page.reload()
   } else {
-    await page.getByLabel('Operator token').fill('invalid-test-token')
-    await named('Connect to network').click()
+    await page.getByRole('button', { name: 'Use a recovery token instead', exact: true }).click()
+    await page.getByLabel('Recovery token').fill('invalid-test-token')
+    await named('Connect with recovery token').click()
     await page.getByRole('alert').filter({hasText:'Operator authentication required'}).waitFor()
-    await page.getByLabel('Operator token').fill(token)
-    await named('Connect to network').click()
+    await page.getByLabel('Recovery token').fill(token)
+    await named('Connect with recovery token').click()
   }
   await page.getByRole('heading', { name: 'Live Run', exact: true }).waitFor()
   await page.getByRole('heading', { name: 'Independent validation' }).waitFor()
@@ -97,10 +99,10 @@ try {
   await page.locator('.reputation-receipts pre:visible').getByText(/validation_id/).waitFor()
   await nav('Agent Directory').click()
   await page.locator('.react-flow__edge').first().waitFor()
-  assert.equal(await page.locator('.react-flow__node').count(), 3)
+  assert.equal(await page.locator('.react-flow__node').count(), agentCount)
   assert.equal(await page.locator('.react-flow__edge').count(), 2)
   await noHorizontalOverflow()
-  await graphFits()
+  if (agentCount === 3) await graphFits()
   await page.locator('tr').filter({hasText:'Planner'}).getByRole('cell', {name:'55', exact:true}).waitFor()
   await page.getByText('50 → 55 (+5)', {exact:true}).waitFor()
   await page.getByText('55 → 55 (+0)', {exact:true}).waitFor()
@@ -175,7 +177,7 @@ try {
   await page.setViewportSize({width:390, height:850})
   await noHorizontalOverflow()
   await named('Sign out').click()
-  await page.getByRole('heading', {name:'Operator sign-in'}).waitFor()
+  await page.getByRole('heading', {name:'Welcome to AgentTrust'}).waitFor()
   assert.deepEqual(errors, [])
   console.log('Dashboard smoke passed: sign-in, Case A and B, duplicate receipts, ranking, execution mode, controls, recorded and live evidence, and responsive layout.')
 } finally {

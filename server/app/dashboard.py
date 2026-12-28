@@ -7,10 +7,10 @@ from sqlalchemy import case, func, select
 
 from . import models as m, schemas as s
 from .identity import POLICIES, Profile, profile, utc
-from .security import database, operator
+from .security import database, operator_user
 from .web import PROJECT_ROOT
 
-router = APIRouter(prefix="/admin/dashboard", dependencies=[Depends(operator)])
+router = APIRouter(prefix="/admin/dashboard", dependencies=[Depends(operator_user)])
 
 
 @router.get("/defense-evidence", response_class=FileResponse)
@@ -37,6 +37,7 @@ class DashboardStage(s.StageView):
 
 
 class DashboardRun(s.RunView):
+    owner_user_id: str | None = None
     created_at: datetime
     completed_at: datetime | None
     stages: list[DashboardStage]
@@ -176,7 +177,8 @@ def dashboard_snapshot(request: Request) -> DashboardSnapshot:
             network=s.ControlView(status=network.status, epoch=network.epoch), agents=agents,
             workflow_counts=counts,
             runs=[DashboardRun(id=run.id, case_id=run.case_id, dataset_version=run.dataset_version,
-                               status=run.status, epoch=run.epoch, created_at=utc(run.created_at),
+                               status=run.status, epoch=run.epoch, owner_user_id=run.owner_user_id,
+                               created_at=utc(run.created_at),
                                completed_at=utc(run.completed_at) if run.completed_at else None,
                                stages=stages[run.id]) for run in runs],
             cases=[DashboardCase(case_id=case_id, dataset_version=version) for case_id in cases],

@@ -1,12 +1,14 @@
+from typing import Annotated
+
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from . import models as m, schemas as s
-from .security import database, operator, settings
+from .security import HumanPrincipal, database, demo_controller, operator_user, settings
 from .workflow import artifact_data, find, terminate
 
-router = APIRouter(prefix="/admin", dependencies=[Depends(operator)])
+router = APIRouter(prefix="/admin")
 ACTIVE_RUNS = (s.WorkflowStatus.CREATED, s.WorkflowStatus.RUNNING)
 ACTIVE_PARTICIPATION = ("pending", "offered", "accepted", "submitted", "validated")
 
@@ -29,9 +31,12 @@ def audit(session: Session, target_id: str, code: str, reason: str, *,
 
 
 @router.post("/runs/{run_id}/cancel", responses={409: {"model": ControlResult}})
-def cancel(run_id: s.Id, body: s.ControlRequest, request: Request, response: Response) -> ControlResult:
+def cancel(run_id: s.Id, body: s.ControlRequest, request: Request, response: Response,
+           principal: Annotated[HumanPrincipal, Depends(operator_user)]) -> ControlResult:
     with database(request).transaction(write=True) as session:
         run = find(session, m.Run, run_id)
+        if not principal.can_control_demo and run.owner_user_id != principal.user_id:
+            raise HTTPException(403, "Administrator or workflow owner permission required")
         previous = run.status
         if previous in ACTIVE_RUNS:
             terminate(session, run, "OPERATOR_CANCELLED", settings(request), cancelled=True)
@@ -74,12 +79,12 @@ def set_agent_status(agent_id: str, status: s.AgentStatus, reason: str, request:
                              cancelled_runs=cancelled)
 
 
-@router.post("/agents/{agent_id}/suspend")
+@router.post("/agents/{agent_id}/suspend", dependencies=[Depends(demo_controller)])
 def suspend(agent_id: s.Digest, body: s.ControlRequest, request: Request) -> ControlResult:
     return set_agent_status(agent_id, s.AgentStatus.SUSPENDED, body.reason, request)
 
 
-@router.post("/agents/{agent_id}/restore")
+@router.post("/agents/{agent_id}/restore", dependencies=[Depends(demo_controller)])
 def restore(agent_id: s.Digest, body: s.ControlRequest, request: Request) -> ControlResult:
     return set_agent_status(agent_id, s.AgentStatus.ACTIVE, body.reason, request)
 
@@ -108,12 +113,12 @@ def set_network_status(status: s.NetworkStatus, reason: str, request: Request) -
                              cancelled_runs=cancelled, epoch=network.epoch)
 
 
-@router.post("/network/stop")
+@router.post("/network/stop", dependencies=[Depends(demo_controller)])
 def stop(body: s.ControlRequest, request: Request) -> ControlResult:
     return set_network_status(s.NetworkStatus.STOPPED, body.reason, request)
 
 
-@router.post("/network/resume")
+@router.post("/network/resume", dependencies=[Depends(demo_controller)])
 def resume(body: s.ControlRequest, request: Request) -> ControlResult:
     return set_network_status(s.NetworkStatus.RUNNING, body.reason, request)
 
@@ -127,7 +132,7 @@ class StoredArtifact(s.Contract):
     role: s.Role
 
 
-@router.get("/runs/{run_id}/artifacts")
+@router.get("/runs/{run_id}/artifacts", dependencies=[Depends(operator_user)])
 def inspect_artifacts(run_id: s.Id, request: Request) -> list[StoredArtifact]:
     with database(request).transaction() as session:
         find(session, m.Run, run_id)

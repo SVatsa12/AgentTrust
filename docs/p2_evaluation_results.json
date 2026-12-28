@@ -1,0 +1,726 @@
+{
+  "backend_tests": {
+    "p0_base": 53,
+    "p0a": 62,
+    "p0b": 72,
+    "p1": 84,
+    "p2": 90
+  },
+  "concurrency": {
+    "database": {
+      "integrity": "ok",
+      "foreign_key_errors": 0,
+      "cross_workflow_reviews": 0,
+      "duplicate_publications": 0,
+      "duplicate_active_assignments_at_end": 0,
+      "incomplete_settlements": 0,
+      "observed_runs": 36
+    },
+    "batches": [
+      {
+        "requested": 1,
+        "published": 1,
+        "rejected_no_eligible_planner": 0,
+        "batch_elapsed_ms": 2078,
+        "run_elapsed_ms": {
+          "n": 1,
+          "mean": 2078,
+          "median": 2078,
+          "min": 2078,
+          "max": 2078,
+          "stdev": 0.0,
+          "p95": 2078.0
+        }
+      },
+      {
+        "requested": 1,
+        "published": 1,
+        "rejected_no_eligible_planner": 0,
+        "batch_elapsed_ms": 1625,
+        "run_elapsed_ms": {
+          "n": 1,
+          "mean": 1625,
+          "median": 1625,
+          "min": 1625,
+          "max": 1625,
+          "stdev": 0.0,
+          "p95": 1625.0
+        }
+      },
+      {
+        "requested": 2,
+        "published": 1,
+        "rejected_no_eligible_planner": 1,
+        "batch_elapsed_ms": 1640,
+        "run_elapsed_ms": {
+          "n": 2,
+          "mean": 835.5,
+          "median": 835.5,
+          "min": 31,
+          "max": 1640,
+          "stdev": 1137.73,
+          "p95": 1559.55
+        }
+      },
+      {
+        "requested": 2,
+        "published": 1,
+        "rejected_no_eligible_planner": 1,
+        "batch_elapsed_ms": 1657,
+        "run_elapsed_ms": {
+          "n": 2,
+          "mean": 844.5,
+          "median": 844.5,
+          "min": 32,
+          "max": 1657,
+          "stdev": 1149.05,
+          "p95": 1575.75
+        }
+      },
+      {
+        "requested": 5,
+        "published": 1,
+        "rejected_no_eligible_planner": 4,
+        "batch_elapsed_ms": 1703,
+        "run_elapsed_ms": {
+          "n": 5,
+          "mean": 403,
+          "median": 78,
+          "min": 78,
+          "max": 1703,
+          "stdev": 726.72,
+          "p95": 1378.0
+        }
+      },
+      {
+        "requested": 5,
+        "published": 1,
+        "rejected_no_eligible_planner": 4,
+        "batch_elapsed_ms": 1640,
+        "run_elapsed_ms": {
+          "n": 5,
+          "mean": 405.6,
+          "median": 93,
+          "min": 93,
+          "max": 1640,
+          "stdev": 690.09,
+          "p95": 1333.8
+        }
+      },
+      {
+        "requested": 10,
+        "published": 1,
+        "rejected_no_eligible_planner": 9,
+        "batch_elapsed_ms": 1625,
+        "run_elapsed_ms": {
+          "n": 10,
+          "mean": 427,
+          "median": 297.0,
+          "min": 282,
+          "max": 1610,
+          "stdev": 415.82,
+          "p95": 1026.35
+        }
+      },
+      {
+        "requested": 10,
+        "published": 1,
+        "rejected_no_eligible_planner": 9,
+        "batch_elapsed_ms": 1719,
+        "run_elapsed_ms": {
+          "n": 10,
+          "mean": 317.6,
+          "median": 164.5,
+          "min": 157,
+          "max": 1703,
+          "stdev": 486.84,
+          "p95": 1014.05
+        }
+      }
+    ]
+  },
+  "scalability": [
+    {
+      "agents": 3,
+      "startup_ms": 8438,
+      "registered": 3,
+      "authenticated": 3,
+      "heartbeats": 3,
+      "workflow_ms": {
+        "n": 3,
+        "mean": 1833,
+        "median": 1640,
+        "min": 1625,
+        "max": 2234,
+        "stdev": 347.36,
+        "p95": 2174.6
+      },
+      "ranking_us": {
+        "n": 15,
+        "mean": 967.53,
+        "median": 873,
+        "min": 500,
+        "max": 2480,
+        "stdev": 454.54,
+        "p95": 1569.3
+      },
+      "assignment_ms": {
+        "n": 9,
+        "mean": 463.78,
+        "median": 465,
+        "min": 392,
+        "max": 534,
+        "stdev": 39.18,
+        "p95": 515.6
+      },
+      "working_set_mib": 242.5,
+      "cpu_seconds": 4.23,
+      "database": {
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "cross_workflow_reviews": 0,
+        "duplicate_publications": 0,
+        "duplicate_active_assignments_at_end": 0,
+        "incomplete_settlements": 0,
+        "observed_runs": 3
+      }
+    },
+    {
+      "agents": 6,
+      "startup_ms": 8343,
+      "registered": 6,
+      "authenticated": 6,
+      "heartbeats": 6,
+      "workflow_ms": {
+        "n": 3,
+        "mean": 1760.67,
+        "median": 1657,
+        "min": 1438,
+        "max": 2187,
+        "stdev": 385.11,
+        "p95": 2134.0
+      },
+      "ranking_us": {
+        "n": 15,
+        "mean": 1013.4,
+        "median": 995,
+        "min": 592,
+        "max": 1710,
+        "stdev": 327.51,
+        "p95": 1547.6
+      },
+      "assignment_ms": {
+        "n": 9,
+        "mean": 443,
+        "median": 459,
+        "min": 256,
+        "max": 491,
+        "stdev": 72.75,
+        "p95": 488.2
+      },
+      "working_set_mib": 393.0,
+      "cpu_seconds": 9.0,
+      "database": {
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "cross_workflow_reviews": 0,
+        "duplicate_publications": 0,
+        "duplicate_active_assignments_at_end": 0,
+        "incomplete_settlements": 0,
+        "observed_runs": 3
+      }
+    },
+    {
+      "agents": 10,
+      "startup_ms": 8328,
+      "registered": 10,
+      "authenticated": 10,
+      "heartbeats": 10,
+      "workflow_ms": {
+        "n": 3,
+        "mean": 1760.33,
+        "median": 1672,
+        "min": 1640,
+        "max": 1969,
+        "stdev": 181.42,
+        "p95": 1939.3
+      },
+      "ranking_us": {
+        "n": 15,
+        "mean": 1028.2,
+        "median": 1037,
+        "min": 623,
+        "max": 2062,
+        "stdev": 379.99,
+        "p95": 1615.4
+      },
+      "assignment_ms": {
+        "n": 9,
+        "mean": 415.78,
+        "median": 444,
+        "min": 211,
+        "max": 517,
+        "stdev": 94.69,
+        "p95": 507.8
+      },
+      "working_set_mib": 594.3,
+      "cpu_seconds": 17.47,
+      "database": {
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "cross_workflow_reviews": 0,
+        "duplicate_publications": 0,
+        "duplicate_active_assignments_at_end": 0,
+        "incomplete_settlements": 0,
+        "observed_runs": 3
+      }
+    },
+    {
+      "agents": 20,
+      "startup_ms": 8344,
+      "registered": 20,
+      "authenticated": 20,
+      "heartbeats": 20,
+      "workflow_ms": {
+        "n": 3,
+        "mean": 1698,
+        "median": 1719,
+        "min": 1625,
+        "max": 1750,
+        "stdev": 65.09,
+        "p95": 1746.9
+      },
+      "ranking_us": {
+        "n": 15,
+        "mean": 1320.47,
+        "median": 1143,
+        "min": 795,
+        "max": 2009,
+        "stdev": 396.24,
+        "p95": 1976.1
+      },
+      "assignment_ms": {
+        "n": 9,
+        "mean": 286.22,
+        "median": 289,
+        "min": 78,
+        "max": 500,
+        "stdev": 141.52,
+        "p95": 474.0
+      },
+      "working_set_mib": 1093.2,
+      "cpu_seconds": 35.09,
+      "database": {
+        "integrity": "ok",
+        "foreign_key_errors": 0,
+        "cross_workflow_reviews": 0,
+        "duplicate_publications": 0,
+        "duplicate_active_assignments_at_end": 0,
+        "incomplete_settlements": 0,
+        "observed_runs": 3
+      }
+    }
+  ],
+  "ollama_qwen3_4b": {
+    "warmup": [
+      {
+        "case": "case-a",
+        "elapsed_ms": 12109,
+        "published": true
+      }
+    ],
+    "warm_runs": 20,
+    "published": 20,
+    "llm_steps": 60,
+    "total_steps": 60,
+    "retries": 0,
+    "fallbacks": 0,
+    "e2e_ms": {
+      "n": 20,
+      "mean": 7301.55,
+      "median": 7500.0,
+      "min": 6562,
+      "max": 7828,
+      "stdev": 344.65,
+      "p95": 7723.5
+    },
+    "by_case_ms": {
+      "case-a": {
+        "n": 5,
+        "mean": 7368.6,
+        "median": 7641,
+        "min": 6562,
+        "max": 7828,
+        "stdev": 532.29,
+        "p95": 7806.0
+      },
+      "case-b": {
+        "n": 5,
+        "mean": 7312.6,
+        "median": 7500,
+        "min": 6953,
+        "max": 7516,
+        "stdev": 274.47,
+        "p95": 7515.8
+      },
+      "case-c": {
+        "n": 5,
+        "mean": 7250,
+        "median": 7078,
+        "min": 6969,
+        "max": 7625,
+        "stdev": 310.38,
+        "p95": 7609.4
+      },
+      "case-d": {
+        "n": 5,
+        "mean": 7275,
+        "median": 7500,
+        "min": 6922,
+        "max": 7515,
+        "stdev": 315.05,
+        "p95": 7512.0
+      }
+    },
+    "by_step_ms": {
+      "planning": {
+        "n": 20,
+        "mean": 959.95,
+        "median": 937.5,
+        "min": 922,
+        "max": 1031,
+        "stdev": 37.82,
+        "p95": 1031.0
+      },
+      "extraction": {
+        "n": 20,
+        "mean": 2846.1,
+        "median": 2859.0,
+        "min": 2781,
+        "max": 2891,
+        "stdev": 33.99,
+        "p95": 2890.05
+      },
+      "verification": {
+        "n": 20,
+        "mean": 1217.1,
+        "median": 1211.0,
+        "min": 1172,
+        "max": 1266,
+        "stdev": 32.91,
+        "p95": 1266.0
+      }
+    }
+  },
+  "comparative": {
+    "a": {
+      "agents": 3,
+      "recovery": false,
+      "availability": "normal",
+      "published": 3,
+      "total": 3,
+      "workflow_ms": {
+        "n": 3,
+        "mean": 1640.67,
+        "median": 1625,
+        "min": 1547,
+        "max": 1750,
+        "stdev": 102.4,
+        "p95": 1737.5
+      },
+      "ranking_us": {
+        "n": 15,
+        "mean": 958.13,
+        "median": 847,
+        "min": 536,
+        "max": 2612,
+        "stdev": 515.53,
+        "p95": 1765.7
+      }
+    },
+    "b": {
+      "agents": 6,
+      "recovery": false,
+      "availability": "normal",
+      "published": 3,
+      "total": 3,
+      "workflow_ms": {
+        "n": 3,
+        "mean": 2120,
+        "median": 2188,
+        "min": 1625,
+        "max": 2547,
+        "stdev": 464.75,
+        "p95": 2511.1
+      },
+      "ranking_us": {
+        "n": 15,
+        "mean": 1090.93,
+        "median": 1008,
+        "min": 559,
+        "max": 2258,
+        "stdev": 467.68,
+        "p95": 2002.5
+      }
+    },
+    "c": {
+      "agents": 6,
+      "recovery": true,
+      "availability": "normal",
+      "published": 3,
+      "total": 3,
+      "workflow_ms": {
+        "n": 3,
+        "mean": 1828,
+        "median": 1656,
+        "min": 1625,
+        "max": 2203,
+        "stdev": 325.13,
+        "p95": 2148.3
+      },
+      "ranking_us": {
+        "n": 15,
+        "mean": 888.27,
+        "median": 897,
+        "min": 570,
+        "max": 1348,
+        "stdev": 212.52,
+        "p95": 1191.2
+      }
+    },
+    "pref": {
+      "agents": 6,
+      "recovery": false,
+      "availability": "preferred-unavailable",
+      "published": 1,
+      "total": 1,
+      "workflow_ms": {
+        "n": 1,
+        "mean": 1516,
+        "median": 1516,
+        "min": 1516,
+        "max": 1516,
+        "stdev": 0.0,
+        "p95": 1516.0
+      },
+      "ranking_us": {
+        "n": 5,
+        "mean": 1371.2,
+        "median": 1444,
+        "min": 784,
+        "max": 2098,
+        "stdev": 516.15,
+        "p95": 1988.8
+      }
+    },
+    "noresearch": {
+      "agents": 6,
+      "recovery": false,
+      "availability": "no-researcher",
+      "published": 0,
+      "total": 1,
+      "workflow_ms": {
+        "n": 1,
+        "mean": 453,
+        "median": 453,
+        "min": 453,
+        "max": 453,
+        "stdev": 0.0,
+        "p95": 453.0
+      },
+      "ranking_us": {
+        "n": 3,
+        "mean": 1009,
+        "median": 823,
+        "min": 799,
+        "max": 1405,
+        "stdev": 343.16,
+        "p95": 1346.8
+      }
+    }
+  },
+  "recovery_deterministic": [
+    {
+      "scenario": "research_exit",
+      "result": "completed",
+      "published": true,
+      "stale_status": 409,
+      "detection_ms": 3195,
+      "recovery_ms": 2561,
+      "workflow_ms": 6344
+    },
+    {
+      "scenario": "research_timeout",
+      "result": "completed",
+      "published": true,
+      "stale_status": null,
+      "detection_ms": 3276,
+      "recovery_ms": 502,
+      "workflow_ms": 4047
+    },
+    {
+      "scenario": "incorrect_research",
+      "result": "completed",
+      "published": true,
+      "stale_status": null,
+      "detection_ms": 671,
+      "recovery_ms": 708,
+      "workflow_ms": 1718
+    },
+    {
+      "scenario": "review_exit",
+      "result": "completed",
+      "published": true,
+      "stale_status": null,
+      "detection_ms": 3392,
+      "recovery_ms": 572,
+      "workflow_ms": 4860
+    },
+    {
+      "scenario": "review_timeout",
+      "result": "completed",
+      "published": true,
+      "stale_status": null,
+      "detection_ms": 3090,
+      "recovery_ms": 521,
+      "workflow_ms": 4266
+    },
+    {
+      "scenario": "incorrect_review",
+      "result": "completed",
+      "published": true,
+      "stale_status": null,
+      "detection_ms": 27,
+      "recovery_ms": 379,
+      "workflow_ms": 1344
+    },
+    {
+      "scenario": "exhausted",
+      "result": "failed",
+      "published": false,
+      "stale_status": null,
+      "detection_ms": 3469,
+      "recovery_ms": 2,
+      "workflow_ms": 3797
+    },
+    {
+      "scenario": "unavailable",
+      "result": "failed",
+      "published": false,
+      "stale_status": null,
+      "detection_ms": 3395,
+      "recovery_ms": 5,
+      "workflow_ms": 3750
+    },
+    {
+      "scenario": "stop",
+      "result": "cancelled",
+      "published": false,
+      "stale_status": null,
+      "detection_ms": 3332,
+      "recovery_ms": 344,
+      "workflow_ms": 4140
+    },
+    {
+      "scenario": "cancel",
+      "result": "cancelled",
+      "published": false,
+      "stale_status": null,
+      "detection_ms": 3406,
+      "recovery_ms": 229,
+      "workflow_ms": 4015
+    }
+  ],
+  "recovery_ollama": [
+    {
+      "scenario": "research_exit",
+      "result": "completed",
+      "published": true,
+      "stale_status": 409,
+      "detection_ms": 3201,
+      "recovery_ms": 5142,
+      "workflow_ms": 10500
+    },
+    {
+      "scenario": "review_exit",
+      "result": "completed",
+      "published": true,
+      "stale_status": null,
+      "detection_ms": 3422,
+      "recovery_ms": 2094,
+      "workflow_ms": 11610
+    },
+    {
+      "scenario": "incorrect_research",
+      "result": "completed",
+      "published": true,
+      "stale_status": null,
+      "detection_ms": 1811,
+      "recovery_ms": 4726,
+      "workflow_ms": 11422
+    },
+    {
+      "scenario": "research_exit",
+      "result": "completed",
+      "published": true,
+      "stale_status": 409,
+      "detection_ms": 3334,
+      "recovery_ms": 5680,
+      "workflow_ms": 10969
+    },
+    {
+      "scenario": "review_exit",
+      "result": "completed",
+      "published": true,
+      "stale_status": null,
+      "detection_ms": 3276,
+      "recovery_ms": 2030,
+      "workflow_ms": 10719
+    },
+    {
+      "scenario": "incorrect_research",
+      "result": "completed",
+      "published": true,
+      "stale_status": null,
+      "detection_ms": 1908,
+      "recovery_ms": 5039,
+      "workflow_ms": 12203
+    },
+    {
+      "scenario": "research_exit",
+      "result": "completed",
+      "published": true,
+      "stale_status": 409,
+      "detection_ms": 3187,
+      "recovery_ms": 5475,
+      "workflow_ms": 10953
+    },
+    {
+      "scenario": "review_exit",
+      "result": "completed",
+      "published": true,
+      "stale_status": null,
+      "detection_ms": 3113,
+      "recovery_ms": 1910,
+      "workflow_ms": 10047
+    },
+    {
+      "scenario": "incorrect_research",
+      "result": "completed",
+      "published": true,
+      "stale_status": null,
+      "detection_ms": 1583,
+      "recovery_ms": 5153,
+      "workflow_ms": 11688
+    },
+    {
+      "scenario": "stop",
+      "result": "cancelled",
+      "published": false,
+      "stale_status": null,
+      "detection_ms": 3109,
+      "recovery_ms": 345,
+      "workflow_ms": 5188
+    }
+  ]
+}

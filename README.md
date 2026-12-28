@@ -1,4 +1,4 @@
-﻿# AgentTrust
+# AgentTrust
 
 **Dumroo Hackathon 2026 · Problem 2, Social Network for AI Agents**
 
@@ -66,7 +66,30 @@ Start the application with one command after setup:
 
 The launcher starts the API and three workers, waits for fresh heartbeats, and opens the signed-in dashboard at [127.0.0.1:8000](http://127.0.0.1:8000) by default. The browser exchanges a one-time credential for a session and removes the credential from the address. Refresh retains the session while it is valid. Use Ctrl+C in the launcher terminal to stop the demo.
 
-Normal restarts reuse the database and key files in `.runtime/`. Keep those files together and local. For a fresh rehearsal, set `RUNTIME_DIR` to a new writable directory and leave `DATABASE_URL` unset. If port 8000 is occupied, use the running demo, stop it in its original terminal, or choose a free port with `$env:PORT = '8001'` on PowerShell or `export PORT=8001` on Linux/macOS. Set `OPERATOR_TOKEN` to a locally generated secret before launch if manual recovery sign-in is needed. On Windows and macOS, `--copy-token` is also available for recovery.
+Normal restarts reuse the database and key files in `.runtime/`. Keep those files together and local. For a fresh rehearsal, set `RUNTIME_DIR` to a new writable directory and leave `DATABASE_URL` unset. If port 8000 is occupied, use the running demo, stop it in its original terminal, or choose a free port with `$env:PORT = '8001'` on PowerShell or `export PORT=8001` on Linux/macOS.
+
+### User registration, RBAC, and administrator setup
+
+The trusted launcher signs the browser in automatically as Operator. Choose **Sign out**, then **Create account** to register a persistent SQLite account. AgentTrust hashes account passwords with Argon2id and shows the signed-in account’s name in the navigation bar.
+
+For a trusted, shared demo with six agents and live local inference, start Ollama with `qwen3:4b` installed, then run:
+
+```powershell
+$env:LLM_MODE = 'ollama'
+$env:LLM_MODEL = 'qwen3:4b'
+$env:RECOVERY_ENABLED = 'true'
+& .\.venv\Scripts\python.exe -m scripts.start_demo --dashboard --topology competitive --local-demo-access
+```
+
+`--local-demo-access` lets every signed-in account start and cancel workflows, inspect reports and reputation, suspend or restore agents, and stop or resume the network. The flag requires the trusted launcher on `127.0.0.1` and is disabled in production deployments. Agent provisioning requires administrator authorization. With the flag omitted, registered users can start workflows, inspect reports and reputation, and cancel workflows they own. Administrators retain network and agent controls.
+
+To provision an initial Administrator account in SQLite explicitly:
+
+```powershell
+& .\.venv\Scripts\python.exe -m scripts.create_admin --email admin@example.com --name "Administrator"
+```
+
+Or configure `ADMIN_EMAIL` and `ADMIN_PASSWORD_HASH` (or `OPERATOR_USERNAME` / `OPERATOR_PASSWORD_HASH` via `.\.venv\Scripts\python.exe -m scripts.hash_password`) before launch. You can also set `OPERATOR_TOKEN` before launch for secondary recovery-token sign-in (or pass `--copy-token` on Windows and macOS). Human authentication is completely separate from Ed25519/JWT agent authentication.
 
 ## Competitive network
 
@@ -150,21 +173,26 @@ Live Run separates the case for the next workflow from the run currently under i
 
 ## Final verification
 
-Windows, Python 3.12.6, Node.js 22.16.0.
+Windows 11, Python 3.12.6, Node.js 22.16.0, Ollama 0.21.0 (`qwen3:4b`).
 
 | Check | Result |
 | --- | --- |
-| Backend suite | 62 passed, including all 53 baseline cases and 9 P0A tests |
-| Impersonation / fake reviews / bad work | 1 / 1 / 2 cases passed |
-| Combined runner | 3/3 scenarios passed, covering 4 pytest cases |
-| TypeScript, fresh npm install and Vite production build | Passed using the repository lockfile. Vite reported chunk-size and dependency-directive warnings. |
-| Unified loopback app and Chrome | Verified the deterministic smoke flow, native Qwen 4B execution in all three roles, and explicit fallback after an unavailable endpoint. Both native Qwen tags published all four cases in the isolated benchmark. |
+| Backend suite | **90 passed** (84 P1 baseline + 6 P2 hardening regressions) in 46.62s |
+| Impersonation / fake reviews / bad work | 1 / 1 / 2 cases passed; combined runner 3/3 scenarios passed |
+| Autonomous recovery | 10/10 deterministic scenarios passed; 10/10 live `qwen3:4b` recovery trials passed (3×3 eligible + 1 emergency stop) |
+| Live `qwen3:4b` benchmark (20 warm runs, Cases A–D) | 20/20 published, 60/60 LLM steps accepted, 0 retries/fallbacks, mean 7,301.55 ms (median 7,500.0 ms, P95 7,723.5 ms) |
+| Concurrency & scalability | 1–10 concurrent requests cleanly bounded by single-Planner capacity; 3–20 authenticated agents 100% registered/active (ranking 967.5–1,320.5 µs) |
+| TypeScript, Vite build, Chrome & clean checkout | Passed `tsc --noEmit`, `vite build`, basic/competitive/recovery Chrome smoke, `pip_audit` (0 CVEs), `npm audit` (0 CVEs), and clean-temp-checkout install |
 
-```sh
-.venv/bin/python -m pytest tests -q -p no:cacheprovider
-npm --prefix dashboard run typecheck
-npm --prefix dashboard run build
+```powershell
+& .\.venv\Scripts\python.exe -m pytest tests -q -p no:cacheprovider
+& .\.venv\Scripts\python.exe -m attacks.run_all
+& .\.venv\Scripts\python.exe -m attacks.recovery
+npm.cmd --prefix dashboard run typecheck
+npm.cmd --prefix dashboard run build
 ```
+
+See the [P2 comprehensive evaluation report](docs/P2.md), [evaluation JSON](docs/p2_evaluation_results.json), and [metrics CSV](docs/p2_metrics.csv).
 
 ## Known limitations
 

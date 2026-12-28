@@ -1,7 +1,8 @@
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import datetime, timedelta
-from typing import Any
+from time import perf_counter_ns
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy import select
@@ -12,7 +13,7 @@ from .config import Settings
 from .db import Database
 from .discovery import CAPABILITY, BUSY, rank_candidates
 from .identity import AgentId, Reader, utc
-from .security import authorized, database, deny, operator, settings
+from .security import HumanPrincipal, authorized, database, deny, operator, operator_user, settings
 from .validator import Source, digest, validate_final, validate_research, validate_review
 from .trust import record, settle
 
@@ -86,8 +87,10 @@ def decide(session: Session, run: m.Run, role: s.Role, config: Settings, *,
            actor: str, stage: m.Stage | None = None, assign: bool = False,
            recovering: bool = False) -> m.Decision:
     requester = session.get(m.Agent, actor) if actor not in ("server", "operator") else None
+    started = perf_counter_ns()
     candidates = rank_candidates(session, run.id, role, config.min_discovery_trust,
                                  requester, researcher_for(session, run, role), exclude_failed_owners=recovering)
+    ranking_us = (perf_counter_ns() - started) // 1000
     chosen = next((x.agent_id for x in candidates if x.eligible), None)
     decision = m.Decision(run_id=run.id, stage_id=stage.id if stage else None,
                           role=role, chosen_id=chosen,
@@ -96,7 +99,8 @@ def decide(session: Session, run: m.Run, role: s.Role, config: Settings, *,
     session.add(decision)
     session.flush()
     event(session, run, s.EventType.DISCOVERY, "AGENT_DISCOVERED", actor=actor, stage=stage,
-          decision_id=decision.id, capability=CAPABILITY[role], eligible=sum(x.eligible for x in candidates))
+          decision_id=decision.id, capability=CAPABILITY[role], eligible=sum(x.eligible for x in candidates),
+          ranking_us=ranking_us)
     if assign and chosen:
         stage.assignee_id = chosen
         stage.status = s.StageStatus.OFFERED
@@ -203,18 +207,21 @@ def reap(database: Database, config: Settings) -> None:
             items = stages(session, run.id)
             timed_out = [x for x in items if x.status == "accepted" and x.deadline <= now]
             if timed_out:
+                expired_any = False
                 for stage in timed_out:
                     if stage.role == "planner" and any(
                         child.role != "planner" and child.status in ("pending", "offered", "accepted")
                         for child in items
                     ):
                         continue
+                    expired_any = True
                     stage.status = s.StageStatus.TIMED_OUT
                     stage.version += 1
                     event(session, run, s.EventType.STAGE, "STAGE_TIMED_OUT", stage=stage)
                     settle(session, run, stage, config)
-                terminate(session, run, "EXECUTION_TIMEOUT", config)
-                continue
+                if expired_any:
+                    terminate(session, run, "EXECUTION_TIMEOUT", config)
+                    continue
             for stage in items:
                 if stage.status == "offered" and stage.offer_deadline <= now:
                     stage.status = s.StageStatus.EXPIRED
@@ -302,8 +309,9 @@ def mutation(request: Request, actor: str) -> Iterator[Session]:
         raise
 
 
-@router.post("/runs", status_code=201, dependencies=[Depends(operator)])
-def create_run(body: s.RunCreate, request: Request) -> dict:
+@router.post("/runs", status_code=201)
+def create_run(body: s.RunCreate, request: Request,
+               principal: Annotated[HumanPrincipal, Depends(operator_user)]) -> dict:
     version, cases = request.app.state.dataset
     if body.dataset_version != version or body.case_id not in cases:
         raise HTTPException(422, "Unsupported case or dataset version")
@@ -311,7 +319,8 @@ def create_run(body: s.RunCreate, request: Request) -> dict:
         network = session.get(m.NetworkState, 1)
         if network is None or network.status != "running":
             raise HTTPException(409, "Network unavailable")
-        run = m.Run(operator_id="operator", case_id=body.case_id, dataset_version=version,
+        run = m.Run(operator_id="operator", owner_user_id=principal.user_id,
+                    case_id=body.case_id, dataset_version=version,
                     case_fingerprint=case_hash(version, cases[body.case_id]), epoch=network.epoch,
                     status=s.WorkflowStatus.CREATED)
         session.add(run)
@@ -714,7 +723,7 @@ def published_report(session: Session, run: m.Run) -> dict | None:
             "validation": "passed"}
 
 
-@router.get("/events", dependencies=[Depends(operator)])
+@router.get("/events", dependencies=[Depends(operator_user)])
 def read_events(request: Request, after_id: int = Query(0, ge=0)) -> list[dict]:
     with database(request).transaction() as session:
         rows = session.scalars(select(m.Event).where(m.Event.id > after_id).order_by(m.Event.id).limit(200))

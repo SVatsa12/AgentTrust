@@ -12,6 +12,7 @@ from server.app import models as m
 from server.app.config import Settings
 from server.app.db import Database
 from server.app.main import create_app
+from server.app.request_limits import MAX_BODY_BYTES
 from server.app.schemas import Registration
 
 
@@ -34,6 +35,39 @@ def test_startup(tmp_path: Path) -> None:
     asyncio.run(probe())
 
 
+def test_request_body_limit_bounds_declared_and_streamed_bodies(tmp_path: Path) -> None:
+    app = create_app(Settings(runtime_dir=tmp_path))
+
+    async def probe() -> None:
+        async def chunks():
+            yield b" " * MAX_BODY_BYTES
+            yield b" "
+
+        async with app.router.lifespan_context(app):
+            transport = httpx.ASGITransport(app=app)
+            async with httpx.AsyncClient(transport=transport, base_url="http://localhost") as client:
+                for request in ({"content": b" " * (MAX_BODY_BYTES + 1)}, {"content": chunks()}):
+                    result = await client.post("/runs", **request)
+                    assert result.status_code == 413
+                    assert result.json()["code"] == "BODY_TOO_LARGE"
+                result = await client.post("/runs", content=b"{" + b" " * (MAX_BODY_BYTES - 1),
+                                           headers={"content-type": "application/json"})
+                assert result.status_code == 422
+                assert (await client.get("/health")).status_code == 200
+
+    asyncio.run(probe())
+
+
+def test_file_database_read_transaction_keeps_snapshot(db: Database) -> None:
+    with db.transaction() as reader:
+        original = reader.scalar(text("SELECT epoch FROM network_state"))
+        with db.transaction(write=True) as writer:
+            writer.execute(text("UPDATE network_state SET epoch=epoch+1"))
+        assert reader.scalar(text("SELECT epoch FROM network_state")) == original
+    with db.transaction() as reader:
+        assert reader.scalar(text("SELECT epoch FROM network_state")) == original + 1
+
+
 @pytest.fixture
 def db(tmp_path: Path) -> Iterator[Database]:
     database = Database(Settings(runtime_dir=tmp_path))
@@ -45,7 +79,7 @@ def db(tmp_path: Path) -> Iterator[Database]:
 
 
 def test_initialize(db: Database) -> None:
-    assert len(inspect(db.engine).get_table_names()) == 15
+    assert len(inspect(db.engine).get_table_names()) == 17
     with db.transaction() as session:
         for name, value in [("foreign_keys", 1), ("journal_mode", "wal"), ("busy_timeout", 5000)]:
             assert session.scalar(text(f"PRAGMA {name}")) == value

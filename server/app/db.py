@@ -2,7 +2,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 from sqlite3 import Connection
 
-from sqlalchemy import create_engine, event, text
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
@@ -26,9 +26,10 @@ class Database:
             url = f"sqlite:///{settings.runtime_dir / 'agenttrust.db'}"
         if not url.startswith("sqlite:///"):
             raise ValueError("Expected sqlite:/// URL")
+        self.memory = url.endswith(":memory:")
         self.engine: Engine = create_engine(
             url, hide_parameters=True, connect_args={"check_same_thread": False},
-            poolclass=StaticPool if url.endswith(":memory:") else None,
+            poolclass=StaticPool if self.memory else None,
         )
         event.listen(self.engine, "connect", configure_connection)
         self.sessions = sessionmaker(self.engine, expire_on_commit=False)
@@ -41,7 +42,14 @@ class Database:
 
     def initialize(self) -> None:
         with self.engine.begin() as connection:
+            # Start before inspecting the schema so concurrent startups serialize the upgrade.
+            connection.exec_driver_sql("BEGIN IMMEDIATE")
             Base.metadata.create_all(connection)
+            if "owner_user_id" not in {column["name"] for column in inspect(connection).get_columns("runs")}:
+                connection.exec_driver_sql(
+                    "ALTER TABLE runs ADD COLUMN owner_user_id VARCHAR REFERENCES users (id)"
+                )
+                connection.exec_driver_sql("CREATE INDEX ix_runs_owner_user_id ON runs (owner_user_id)")
             connection.execute(insert(NetworkState).values(id=1).on_conflict_do_nothing(index_elements=["id"]))
 
     @contextmanager
@@ -49,4 +57,7 @@ class Database:
         with self.sessions.begin() as session:
             if write:
                 session.execute(text("BEGIN IMMEDIATE"))
+            elif not self.memory:
+                # sqlite3's legacy transaction mode does not begin a transaction on SELECT.
+                session.execute(text("BEGIN"))
             yield session

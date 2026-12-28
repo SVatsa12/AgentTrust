@@ -10,6 +10,7 @@ from . import schemas as api
 class Base(DeclarativeBase):
     type_annotation_map = {
         api.AgentStatus: Enum(api.AgentStatus, values_callable=list, create_constraint=True),
+        api.UserRole: Enum(api.UserRole, values_callable=list, create_constraint=True),
         api.NetworkStatus: Enum(api.NetworkStatus, values_callable=list, create_constraint=True),
         api.WorkflowStatus: Enum(api.WorkflowStatus, values_callable=list, create_constraint=True),
         api.StageStatus: Enum(api.StageStatus, values_callable=list, create_constraint=True),
@@ -47,6 +48,24 @@ class Owner(Record, Base):
     __tablename__ = "owners"
     display_name: Mapped[str]
     status: Mapped[api.AgentStatus] = mapped_column(default=api.AgentStatus.ACTIVE)
+
+
+class User(Record, Base):
+    __tablename__ = "users"
+    email: Mapped[str] = mapped_column(unique=True, index=True)
+    full_name: Mapped[str]
+    password_hash: Mapped[str]
+    role: Mapped[api.UserRole] = mapped_column(default=api.UserRole.USER)
+    status: Mapped[api.AgentStatus] = mapped_column(default=api.AgentStatus.ACTIVE)
+
+
+class UserSession(Base):
+    __tablename__ = "user_sessions"
+    token_hash: Mapped[str] = mapped_column(primary_key=True)
+    user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    csrf: Mapped[str]
+    expires_at: Mapped[datetime] = mapped_column(index=True)
+    created_at: Mapped[datetime] = mapped_column(default=utc_now)
 
 
 class EnrollmentTicket(Policy, Record, Base):
@@ -94,6 +113,7 @@ class NetworkState(Base):
 class Run(Record, Base):
     __tablename__ = "runs"
     operator_id: Mapped[str]
+    owner_user_id: Mapped[str | None] = mapped_column(ForeignKey("users.id"), index=True, nullable=True)
     case_id: Mapped[str] = mapped_column(index=True)
     dataset_version: Mapped[str]
     case_fingerprint: Mapped[str] = mapped_column(index=True)

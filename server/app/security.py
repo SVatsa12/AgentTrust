@@ -1,4 +1,5 @@
 from collections import OrderedDict
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from secrets import compare_digest
 from threading import Lock
@@ -13,7 +14,18 @@ from sqlalchemy.orm import Session
 from .config import Settings
 from .db import Database
 from .models import Agent, Event, NetworkState
-from .schemas import EventType, Permission
+from .schemas import EventType, Permission, UserRole
+
+
+@dataclass(frozen=True)
+class HumanPrincipal:
+    role: UserRole
+    user_id: str | None = None
+    local_demo_access: bool = False
+
+    @property
+    def can_control_demo(self) -> bool:
+        return self.role == UserRole.ADMIN or self.local_demo_access
 
 bearer = HTTPBearer(auto_error=False)
 Credentials = Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]
@@ -59,22 +71,38 @@ def deny(request: Request, reason: str, status: int = 401, actor_id: str | None 
     return HTTPException(status, reason, headers={"WWW-Authenticate": "Bearer"} if status == 401 else None)
 
 
-def throttle(request: Request, agent_id: str) -> None:
+def throttle(request: Request, _subject: str) -> None:
     source = request.client.host if request.client else "unknown"
     if not request.app.state.auth_limiter.allow(
-        ("source:" + source, "agent:" + agent_id), settings(request).auth_per_minute,
+        ("source:" + source,), settings(request).auth_per_minute,
     ):
         raise HTTPException(429, "Rate limit exceeded", headers={"Retry-After": "60"})
 
 
-def operator(request: Request, credentials: Credentials) -> Literal["operator"]:
+def operator_user(request: Request, credentials: Credentials) -> HumanPrincipal:
     secret = settings(request).operator_token.get_secret_value()
     if credentials and compare_digest(credentials.credentials.encode(), secret.encode()):
-        return "operator"
+        return HumanPrincipal(role=UserRole.ADMIN, user_id=None)
     local = request.app.state.local_operator
-    if not credentials and local is not None and local.authenticate(request) is not None:
-        return "operator"
+    if not credentials and local is not None:
+        auth = local.authenticate_principal(request)
+        if auth is not None:
+            return auth
     raise deny(request, "operator_auth_required")
+
+
+def operator(request: Request, credentials: Credentials) -> Literal["operator"]:
+    principal = operator_user(request, credentials)
+    if principal.role != UserRole.ADMIN:
+        raise deny(request, "admin_permission_required", status=403)
+    return "operator"
+
+
+def demo_controller(request: Request, credentials: Credentials) -> HumanPrincipal:
+    principal = operator_user(request, credentials)
+    if not principal.can_control_demo:
+        raise deny(request, "operator_control_required", status=403)
+    return principal
 
 
 def issue_token(config: Settings, agent_id: str) -> tuple[str, datetime]:
@@ -101,7 +129,7 @@ def resolve(request: Request, credentials: Credentials, allow_operator: bool = F
             pass
     elif allow_operator:
         local = request.app.state.local_operator
-        if local is not None and local.authenticate(request) is not None:
+        if local is not None and local.authenticate_principal(request) is not None:
             return "operator"
     raise deny(request, "invalid_agent_token")
 

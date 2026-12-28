@@ -39,10 +39,14 @@ def server_process() -> None:
 
     settings = Settings.from_env()
     credentials = json.loads(sys.stdin.readline())
+    settings.local_demo_access = credentials.get("local_demo_access", False)
     settings.operator_token = SecretStr(credentials["operator_token"])
     settings.jwt_secret = SecretStr(credentials["jwt_secret"])
+    for secret_field in ("operator_password", "operator_password_hash", "admin_password", "admin_password_hash"):
+        if credentials.get(secret_field):
+            setattr(settings, secret_field, SecretStr(credentials[secret_field]))
     local = LocalOperator(f"http://{settings.host}:{settings.port}", credentials["launcher_key"],
-                          dashboard=settings.serve_dashboard)
+                          dashboard=settings.serve_dashboard, session_seconds=settings.operator_session_seconds)
     with bind_port(settings.host, settings.port) as listener:
         server = uvicorn.Server(uvicorn.Config(create_app(settings, local_operator=local),
                                               host=settings.host, port=settings.port, proxy_headers=False))
@@ -120,7 +124,8 @@ def launch_lock(path: Path) -> Iterator[None]:
 
 
 def start_demo(stop: Event | None = None, *, dashboard: bool = False, copy_token: bool = False,
-               topology: Topology = BASIC) -> None:
+               topology: Topology = BASIC, ready_event: Event | None = None,
+               local_demo_access: bool = False) -> None:
     host = os.getenv("HOST") or str(Settings.model_fields["host"].default)
     port = int(os.getenv("PORT") or Settings.model_fields["port"].default)
     if host != "127.0.0.1":
@@ -134,6 +139,9 @@ def start_demo(stop: Event | None = None, *, dashboard: bool = False, copy_token
     if any(native_modes) and not os.getenv("EXECUTION_SECONDS"):
         settings.execution_seconds = 240
     settings.serve_dashboard = dashboard or settings.serve_dashboard
+    settings.local_demo_access = local_demo_access
+    if local_demo_access and (not settings.serve_dashboard or settings.environment == "production"):
+        raise ValueError("--local-demo-access requires a local dashboard outside production")
     if settings.serve_dashboard:
         require_dashboard_build()
     if copy_token and sys.platform not in {"win32", "darwin"}:
@@ -148,11 +156,11 @@ def start_demo(stop: Event | None = None, *, dashboard: bool = False, copy_token
             locks.enter_context(launch_lock(path))
         check_port(host, port)
         run_demo(settings, stop if stop is not None else Event(), copy_token=copy_token,
-                 topology=topology, worker_env=worker_env)
+                 topology=topology, worker_env=worker_env, ready_event=ready_event)
 
 
 def run_demo(settings: Settings, stopping: Event, *, copy_token: bool,
-             topology: Topology, worker_env: dict[str, dict[str, str]]) -> None:
+             topology: Topology, worker_env: dict[str, dict[str, str]], ready_event: Event | None = None) -> None:
     url = f"http://{settings.host}:{settings.port}"
     operator_token = settings.operator_token.get_secret_value()
     launcher_key = token_urlsafe(32)
@@ -164,9 +172,12 @@ def run_demo(settings: Settings, stopping: Event, *, copy_token: bool,
     
     # Keep agent environments independent of all application credentials.
     agent_env = base_environment()
+    secret_fields = {"operator_token", "jwt_secret", "operator_password", "operator_password_hash",
+                     "admin_password", "admin_password_hash", "local_demo_access"}
     server_env = agent_env | {
-        name.upper(): str(getattr(settings, name))
-        for name in Settings.model_fields if name not in {"operator_token", "jwt_secret"}
+        name.upper(): str(value)
+        for name in Settings.model_fields
+        if name not in secret_fields and (value := getattr(settings, name)) is not None
     }
 
     def spawn(module: str, args: list[str], env: dict[str, str], data: dict, *, log: Path | None = None) -> None:
@@ -194,11 +205,17 @@ def run_demo(settings: Settings, stopping: Event, *, copy_token: bool,
 
     with httpx.Client(base_url=url, timeout=2, trust_env=False) as http:
         try:
-            spawn("scripts.start_demo", ["--server"], server_env, {
+            server_secrets = {
                 "operator_token": operator_token,
                 "jwt_secret": settings.jwt_secret.get_secret_value(),
                 "launcher_key": launcher_key,
-            })
+                "local_demo_access": settings.local_demo_access,
+            }
+            for secret_field in ("operator_password", "operator_password_hash", "admin_password", "admin_password_hash"):
+                val = getattr(settings, secret_field)
+                if val is not None:
+                    server_secrets[secret_field] = val.get_secret_value()
+            spawn("scripts.start_demo", ["--server"], server_env, server_secrets)
             deadline = monotonic() + 20
             while True:
                 if stopping.is_set():
@@ -312,6 +329,8 @@ def run_demo(settings: Settings, stopping: Event, *, copy_token: bool,
                     connect_browser()
                     break
                 sleep(.2)
+            if ready_event is not None:
+                ready_event.set()
             while not stopping.wait(.25):
                 check_children(ready=True)
         except KeyboardInterrupt:
@@ -329,10 +348,13 @@ if __name__ == "__main__":
         signal.signal(signal.SIGTERM, interrupt)
         parser = argparse.ArgumentParser(description="Launch AgentTrust on loopback.")
         parser.add_argument("--dashboard", action="store_true", help="Serve the built dashboard on the backend port")
+        parser.add_argument("--local-demo-access", action="store_true",
+                            help="Share dashboard controls with authenticated accounts on this loopback demo")
         parser.add_argument("--copy-token", action="store_true", help="Copy the operator token without printing it")
         parser.add_argument("--topology", default="basic", help="basic, competitive, or a topology JSON file")
         args = parser.parse_args()
         try:
-            start_demo(dashboard=args.dashboard, copy_token=args.copy_token, topology=load_topology(args.topology))
+            start_demo(dashboard=args.dashboard, copy_token=args.copy_token, topology=load_topology(args.topology),
+                       local_demo_access=args.local_demo_access)
         except (RuntimeError, ValueError, subprocess.SubprocessError, OSError, httpx.HTTPError) as exc:
             parser.exit(1, f"AgentTrust startup failed: {exc}\n")
