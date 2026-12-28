@@ -52,5 +52,59 @@
       "company_id": "delta",
       "capacity_factor_pct": "17.39"
     }
+  ],
+  "case-c": [
+    {
+      "rank": 1,
+      "company_id": "ember",
+      "capacity_factor_pct": "52.34"
+    },
+    {
+      "rank": 2,
+      "company_id": "cedar",
+      "capacity_factor_pct": "44.87"
+    },
+    {
+      "rank": 3,
+      "company_id": "aurora",
+      "capacity_factor_pct": "35.21"
+    },
+    {
+      "rank": 4,
+      "company_id": "delta",
+      "capacity_factor_pct": "33.52"
+    },
+    {
+      "rank": 5,
+      "company_id": "boreal",
+      "capacity_factor_pct": "25.18"
+    }
+  ],
+  "case-d": [
+    {
+      "rank": 1,
+      "company_id": "delta",
+      "capacity_factor_pct": "57.52"
+    },
+    {
+      "rank": 2,
+      "company_id": "aurora",
+      "capacity_factor_pct": "53.56"
+    },
+    {
+      "rank": 3,
+      "company_id": "cedar",
+      "capacity_factor_pct": "42.33"
+    },
+    {
+      "rank": 4,
+      "company_id": "ember",
+      "capacity_factor_pct": "39.06"
+    },
+    {
+      "rank": 5,
+      "company_id": "boreal",
+      "capacity_factor_pct": "27.99"
+    }
   ]
 }

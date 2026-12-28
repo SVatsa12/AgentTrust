@@ -69,15 +69,25 @@ export function AgentNetwork({ data, client, stale, confirm, selected, setSelect
     </Panel>
     <Panel title="Agent directory"><div className="table-scroll"><table><thead><tr><th>Agent and owner</th><th>Trust</th><th>Validated</th><th>Rejected</th><th>Availability</th></tr></thead><tbody>
       {[...data.agents].sort((a,b) => b.trust_score-a.trust_score || a.name.localeCompare(b.name)).map(a => <tr key={a.agent_id}><td><button className="text-link" onClick={() => setSelected(a.agent_id)}><AgentIdentity agent={a} /></button></td><td>{a.trust_score}</td><td>{a.validated_work}</td><td>{a.rejected_work}</td>
-      <td><Status value={a.status === 'suspended' ? 'suspended' : a.available ? 'available' : a.online ? 'busy' : 'offline'} /></td></tr>)}
+      <td><Status value={a.status === 'suspended' ? 'suspended' : data.network.status === 'stopped' ? 'stopped' : a.available ? 'available' : a.online ? 'busy' : 'offline'} /></td></tr>)}
     </tbody></table></div>{!data.agents.length && <Empty title="No agents enrolled" />}</Panel></div>
     <Panel title="Agent inspector" action={<Fingerprint size={20} className="dim" />}>
       {agent ? <div className="panel-body stack">
         <div className="profile-title"><Identicon fingerprint={agent.fingerprint} /><div><h3>{agent.name}</h3><p>{agent.owner_display_name}</p></div><Status value={agent.status} /></div>
-        <div className="profile-score"><div><small>Verified reputation</small><strong>{agent.trust_score}<span> / 100</span></strong></div><div><small>Last heartbeat</small><strong className="small">{when(agent.last_seen)}</strong></div></div>
-        <dl className="key-values"><dt>Agent ID</dt><dd className="mono">{agent.agent_id}</dd><dt>Public-key fingerprint</dt><dd className="mono">{agent.fingerprint}</dd>
+        <div className="profile-score">
+          <div><small>Current verified reputation</small><strong>{agent.trust_score}<span> / 100</span></strong></div>
+          <div><small>Total validated tasks</small><strong>{agent.validated_work}</strong></div>
+          <div><small>Reward-eligible completed work</small><strong>{agent.reward_eligible_work}</strong></div>
+          <div><small>Duplicate rewards prevented</small><strong>{agent.duplicate_rewards_prevented}</strong></div>
+        </div>
+        <p className="quiet">Repeated work can pass validation. The same owner, role, and case can earn a reputation reward once.</p>
+        <dl className="key-values"><dt>Agent ID</dt><dd className="mono">{cut(agent.agent_id)}…</dd>
+          <dt>Last heartbeat</dt><dd>{when(agent.last_seen)}</dd>
           <dt>Owner ID</dt><dd className="mono">{agent.owner_id}</dd><dt>Connection</dt><dd><Status value={agent.online ? 'online' : 'offline'} /></dd></dl>
-        <p className="quiet">The fingerprint glyph is a visual aid. Agent authentication uses the full Ed25519 public key.</p>
+        <details className="fingerprint-detail"><summary>Public-key fingerprint</summary>
+          <p className="mono">{agent.fingerprint}</p>
+          <p className="quiet">The shortened agent ID is the prefix of this SHA-256 fingerprint. The glyph is a visual aid. Authentication verifies signatures using the Ed25519 public key.</p>
+        </details>
         <div><h4>Capabilities</h4><div className="chips">{agent.capabilities.map(x => <span key={x}>{words(x)}</span>)}</div></div>
         <div><h4>Permissions</h4><div className="chips">{agent.permissions.map(x => <span key={x}>{words(x)}</span>)}</div></div>
         <button className={`button ${agent.status === 'active' ? 'danger' : 'secondary'}`} disabled={stale || data.network.status === 'stopped'}
@@ -88,7 +98,7 @@ export function AgentNetwork({ data, client, stale, confirm, selected, setSelect
           {agent.status === 'active' ? <ShieldOff size={16} /> : <ShieldCheck size={16} />}
           {agent.status === 'active' ? 'Suspend agent' : 'Restore agent'}</button>
         {resource.error && <p role="alert" className="error-text">{resource.error}</p>}
-        <div><h4>Verified work history</h4><p className="quiet">{agent.validated_work} validated · {agent.rejected_work} rejected</p>
+        <div><h4>Verified work history</h4>
           {resource.value && <><TrustChart history={resource.value[0]} /><ReputationReceipts receipts={resource.value[2]} agents={data.agents} /></>}</div>
         <div><h4>Social feedback</h4><p className="quiet">Peer feedback has zero impact on verified reputation.</p><Feedback ratings={resource.value?.[1] ?? null} agents={data.agents} /></div>
       </div> : <Empty icon="network" title="Select a registered agent" />}
@@ -117,9 +127,16 @@ function VerifiedReport({ report, artifacts }: { report: Report; artifacts: Arti
 }
 function Decisions({ decisions, agents }: { decisions: Decision[]; agents: Agent[] }) {
   if (!decisions.length) return <Empty title="No discovery decisions yet" />
-  return <div className="disclosure-list">{[...decisions].reverse().map(item => <details key={item.id}>
+  return <div className="disclosure-list">
+    <p className="quiet">The assigned Planner requests partner discovery. The server applies eligibility and ranking rules.</p>
+    {[...decisions].reverse().map(item => <details key={item.id}>
     <summary><div><strong>{roleName(item.role)} · {words(item.capability)}</strong>
-      <small>{item.chosen_id ? nameFor(agents, item.chosen_id) : 'No eligible agent'} · {words(item.reason)}</small></div><ChevronDown size={16} /></summary>
+      <small>{item.stage_id ? 'Assignment decision' : 'Discovery preview'} · {words(item.reason)}</small></div><ChevronDown size={16} /></summary>
+    <dl className="key-values receipt-references">
+      <dt>Discovery requester</dt><dd>{item.requester_type === 'agent' && item.requester_id ? nameFor(agents, item.requester_id) : item.requester_type ? words(item.requester_type) : 'Unavailable'}</dd>
+      <dt>Selected candidate</dt><dd>{item.chosen_id ? nameFor(agents, item.chosen_id) : 'No eligible candidate'}</dd>
+      {item.discovery_event_id !== null && <><dt>Discovery event</dt><dd>#{item.discovery_event_id}</dd></>}
+    </dl>
     <div className="table-scroll candidate-list"><table>
       <caption>Candidate snapshot · {when(item.created_at)}</caption>
       <thead><tr><th>Rank</th><th>Agent</th><th>Required capability</th><th>Reputation at selection</th><th>Eligibility</th><th>Decision reason</th></tr></thead>
@@ -165,12 +182,25 @@ export function Workflows({ data, events, client, stale, refresh, confirm, selec
     stages: [...stageMap.values()],
   } : snapshotRun
   const option = data.cases.find(item => item.case_id === caseId) ?? data.cases[0]
-  const plannerAvailable = data.agents.some(agent => agent.available && agent.capabilities.includes('plan'))
+  const planners = data.agents.filter(agent => agent.capabilities.includes('plan') &&
+    ['accept', 'read_assigned', 'submit', 'discover', 'delegate'].every(permission => agent.permissions.includes(permission)))
+  const activePlanners = planners.filter(agent => agent.status === 'active')
+  const qualifiedPlanners = activePlanners.filter(agent => agent.trust_score >= data.minimum_discovery_trust)
+  const startBlocked = starting ? 'Submitting workflow request…'
+    : stale ? 'Waiting for a current backend snapshot.'
+    : data.network.status === 'stopped' ? 'Network stopped. Resume the network to start work.'
+    : !option ? 'No synthetic case is available.'
+    : !planners.length ? 'No Planner with the required permissions is registered.'
+    : !activePlanners.length ? 'All qualified Planner identities are suspended.'
+    : !qualifiedPlanners.length ? `No active Planner meets the minimum reputation of ${data.minimum_discovery_trust}.`
+    : !qualifiedPlanners.some(agent => agent.online) ? 'Waiting for a Planner heartbeat.'
+    : !qualifiedPlanners.some(agent => agent.available) ? 'Eligible Planners are busy.'
+    : ''
   const report = run?.status === 'completed' && result?.[0].status === 'completed' ? result[0].report : null
   const quarantined = result?.[2].filter(artifact => artifact.status !== 'validated') ?? []
   async function start(e: FormEvent) {
     e.preventDefault()
-    if (!option || starting || stale || !plannerAvailable || data.network.status !== 'running') return
+    if (!option || startBlocked) return
     setStarting(true); setFailure('')
     try {
       const created = await client.start(option)
@@ -182,14 +212,14 @@ export function Workflows({ data, events, client, stale, refresh, confirm, selec
   return <div className="stack">
     <section className="launch-surface panel">
       <div className="launch-objective"><h2>Research objective</h2><p>Rank synthetic renewable-energy companies by capacity factor.</p></div>
-      <form className="launch-form" onSubmit={start}><label>Synthetic case<select value={option?.case_id ?? ''} onChange={e => setCaseId(e.target.value)}>
+      <form className="launch-form" onSubmit={start}><label>Synthetic case for the next workflow<select value={option?.case_id ?? ''} onChange={e => setCaseId(e.target.value)}>
         {data.cases.map(c => <option value={c.case_id} key={c.case_id}>{words(c.case_id)} · dataset {c.dataset_version}</option>)}</select></label>
-        <button className="button primary" disabled={starting || stale || !option || !plannerAvailable || data.network.status !== 'running'}><Play size={15} />{starting ? 'Starting…' : 'Start workflow'}</button>
-        {!plannerAvailable && data.network.status === 'running' && <span className="dim">Waiting for an available Planner.</span>}
+        <button className="button primary" disabled={Boolean(startBlocked)} aria-describedby={startBlocked ? 'start-disabled-reason' : undefined}><Play size={15} />{starting ? 'Starting…' : 'Start workflow'}</button>
+        {startBlocked && <span id="start-disabled-reason" className="dim">{startBlocked}</span>}
         {failure && <span role="alert" className="error-text">{failure}</span>}</form>
     </section>
-    {run && <div className="run-strip"><div><strong>{words(run.case_id)}</strong><span className="mono">{cut(run.id)}</span></div>
-        <span>Started {when(run.created_at)}</span><Status value={run.status} />
+    {run && <div className="run-strip"><div><strong>Inspecting workflow · {words(run.case_id)}</strong><span className="mono">{cut(run.id)}</span></div>
+        <span>Started {when(run.created_at)} · workflow epoch {run.epoch}</span><Status value={run.status} />
           {['running', 'created'].includes(run.status) && <button className="button danger" disabled={stale || data.network.status === 'stopped'}
             onClick={() => confirm({ title: 'Cancel workflow?', description: `Unfinished stages for ${words(run.case_id)} will be cancelled. Committed results stay in history.`,
               action: 'Cancel workflow', path: `/runs/${encodeURIComponent(run.id)}/cancel`, danger: true })}>Cancel workflow</button>}
@@ -232,6 +262,9 @@ export function SecurityCenter({ data, events, client }: Common) {
     && (!actor || e.actor_id === actor || e.target_id === actor || e.detail.agent_id === actor || e.detail.ratee_id === actor)
     && (!runId || e.run_id === runId))
   const event = events.find(e => e.id === selected)
+  const eventRun = event?.run_id ? data.runs.find(run => run.id === event.run_id) : undefined
+  const eventWorkflowStatus = typeof event?.detail.status === 'string' && event.run_id ? event.detail.status
+    : event?.detail.code === 'RUN_CANCELLED' ? 'cancelled' : undefined
   return <div className="stack"><section className="archive-label" aria-labelledby="recorded-verification">
     <ShieldCheck size={22} aria-hidden="true" />
     <div><h2 id="recorded-verification">Recorded Security Verification</h2>
@@ -242,36 +275,44 @@ export function SecurityCenter({ data, events, client }: Common) {
       { name: 'Bad work', icon: ShieldAlert, note: 'Artifact integrity and independent validation' }].map((item, index) => {
         const scenario = evidence.value?.scenarios.find(record => record.name === item.name)
         const badWork = item.name === 'Bad work'
-        const researcher = badWork ? scenario?.reputation?.find(score => score.subject === 'Submitting Researcher') : undefined
+        const attackChecks = scenario?.checks.filter(check => !check.legitimate_control)
         const commands = ['impersonation', 'fake_reviews', 'bad_work']
         return <section className="panel attack-lane" key={item.name}>
           <div className="lane-header"><span className="metric-icon blue"><item.icon size={19} /></span><div><h2>{item.name}</h2><p>{item.note}</p></div>
             <Status value={scenario?.assertions_passed === true ? 'validated' : scenario?.assertions_passed === false ? 'rejected' : 'pending'}
               label={scenario?.assertions_passed === true ? 'Defense passed' : scenario?.assertions_passed === false ? 'Defense failed' : scenario || evidence.error ? 'Not recorded' : 'Loading'} /></div>
-          <div className="lane-columns"><div><h3>Attack action</h3><ul>{scenario?.checks.map(check => <li key={check.action}>{check.action}</li>) ?? <li>No recorded actions.</li>}</ul></div>
-          <div><h3>Network response</h3><ul>{scenario?.checks.map((check, checkIndex) => {
-            const intake = badWork && /^(HTTP \d{3}) for artifact intake$/.exec(check.response)
-            if (!intake || !check.outcome.startsWith('No report.')) {
-              return <li key={check.action}><b>{check.response}</b><span>{check.outcome}</span></li>
-            }
-            const ranking = evidence.value?.invalid_work?.[checkIndex]
-            return <li className="recorded-publication" key={check.action}>
-              <b>{intake[1]} — Artifact received</b>
-              <strong className="publication-blocked"><ShieldAlert size={15} aria-hidden="true" />Publication blocked</strong>
-              <span>Independent validation rejected the incorrect research.</span>
-              {researcher && <span>Researcher reputation: <b>{researcher.before} → {researcher.after}</b></span>}
-              {ranking && <span><b>Recorded discovery selection</b><br />
-                Before: {words(ranking.researcher)} selected at {ranking.researcher_before}.<br />
-                After: {words(ranking.alternate)} selected at {ranking.alternate_score}. Previous assignee scored {ranking.researcher_after}.
-              </span>}
-            </li>
-          }) ?? <li>No recorded responses.</li>}</ul></div>
+          {badWork ? <div className="panel-body stack">
+            <p className="quiet">Scenarios A and B use separate isolated test states. Each starts with its own fixture agents and reputation baseline.</p>
+            <div className="split-grid">{evidence.value?.invalid_work?.map(record => <section className="recorded-case" key={record.scenario}>
+              <h3>{record.scenario === 'A' ? 'Scenario A: Incorrect research with correct Reviewer rejection'
+                : 'Scenario B: Incorrect research with incorrect Reviewer approval'}</h3>
+              <p><b>HTTP {record.intake_status} — Artifact received</b></p>
+              {!record.report_published && <strong className="publication-blocked"><ShieldAlert size={15} aria-hidden="true" />Publication blocked</strong>}
+              <p>Independent validation rejected the incorrect research.</p>
+              <p>Researcher reputation: <b>{record.researcher_before} → {record.researcher_after}</b></p>
+              <p>Reviewer reputation: <b>{record.reviewer_before} → {record.reviewer_after}</b></p>
+              <p><b>Recorded discovery selection</b><br />
+                Before: {words(record.researcher)} at {record.researcher_before}. After: {words(record.alternate)} at {record.alternate_score}.</p>
+            </section>)}</div>
+          </div> : <><div className="lane-columns"><div><h3>{item.name === 'Fake reviews' ? 'Fake-review attempts' : 'Attack action'}</h3><ul>{attackChecks?.map(check => <li key={check.action}>{check.action}</li>) ?? <li>No recorded actions.</li>}</ul></div>
+          <div><h3>Network response</h3><ul>{attackChecks?.map(check => <li key={check.action}><b>{check.response}</b><span>{check.outcome}</span></li>) ?? <li>No recorded responses.</li>}</ul></div>
           <div><h3>Reputation outcome</h3><ul>{scenario?.reputation?.map(score => <li key={score.subject}><strong className={`score-change ${score.after < score.before ? 'red' : 'green'}`}>{score.before} → {score.after}</strong><span>{score.subject}</span></li>) ?? <li>Not recorded</li>}</ul>
             {item.name === 'Impersonation' && <p className="quiet">Anonymous actor · reputation not recorded</p>}</div></div>
+          {scenario?.checks.filter(check => check.legitimate_control).map(check => <section className="panel-body recorded-control" key={check.action}>
+            <h3>Legitimate feedback control</h3><p>{check.action}</p><p><b>{check.response}</b> · {check.outcome}</p>
+          </section>)}</>}
           <div className="lane-footer"><p>{scenario?.limitation ?? evidence.error ?? 'Awaiting archived evidence.'}</p><code>python -m attacks.{commands[index]}</code></div>
         </section>
       })}
-  </div><div className="split-grid"><Panel title="Live security events" label="Current network audit · newest first" action={<Terminal size={18} className="dim" />}>
+  </div>{evidence.value?.controls?.length ? <Panel title="Recorded human-control verification" label="Separate isolated cancellation fixtures. Event IDs are local to each fixture.">
+    <div className="panel-body split-grid">{evidence.value.controls.map(record => <section className="recorded-case" key={record.label}>
+      <h3>{record.label}</h3>
+      <p>Event #{record.event_id}{record.cancellation_event_id !== undefined && <> · Workflow cancellation event #{record.cancellation_event_id}</>}</p>
+      <p><Status value={record.workflow_status} /> · Workflow epoch {record.workflow_epoch}
+        {record.network_epoch !== undefined && <> · Network epoch {record.network_epoch}</>}</p>
+      {record.late_submission_status !== undefined && <p><b>Late submission rejected · HTTP {record.late_submission_status}</b> (observed API response)</p>}
+    </section>)}</div>
+  </Panel> : null}<div className="split-grid"><Panel title="Live security events" label="Current network audit · newest first" action={<Terminal size={18} className="dim" />}>
     <div className="filters"><label>Type<select value={kind} onChange={e => setKind(e.target.value)}><option value="">All types</option>{kinds.map(k => <option key={k} value={k}>{words(k)}</option>)}</select></label>
       <label>Severity<select value={level} onChange={e => setLevel(e.target.value)}><option value="">All levels</option>{['warning','success','info'].map(l => <option key={l} value={l}>{words(l)}</option>)}</select></label>
       <label>Agent<select value={actor} onChange={e => setActor(e.target.value)}><option value="">All agents</option>{data.agents.map(a => <option key={a.agent_id} value={a.agent_id}>{a.name}</option>)}</select></label>
@@ -281,6 +322,11 @@ export function SecurityCenter({ data, events, client }: Common) {
     {event ? <div className="panel-body stack"><h3>Event #{event.id}</h3><dl className="key-values">
       <dt>Type</dt><dd>{words(event.kind)}</dd><dt>Severity</dt><dd>{words(severity(event))}</dd><dt>Actor</dt><dd>{event.actor_id ? nameFor(data.agents, event.actor_id) : words(event.actor_type)}</dd>
       <dt>Workflow</dt><dd className="mono">{event.run_id ?? '—'}</dd><dt>Timestamp</dt><dd>{when(event.created_at)}</dd></dl>
+      <dl className="key-values">
+        {eventWorkflowStatus && <><dt>Recorded workflow status</dt><dd><Status value={eventWorkflowStatus} /></dd></>}
+        {eventRun && <><dt>Workflow epoch</dt><dd>{eventRun.epoch}</dd></>}
+        {typeof event.detail.epoch === 'number' && <><dt>Recorded network epoch</dt><dd>{event.detail.epoch}</dd></>}
+      </dl>
       <pre>{JSON.stringify(event.detail, null, 2)}</pre></div> : <Empty title="Select an audit event">View its actor, workflow and recorded details.</Empty>}
   </Panel></div></div>
 }

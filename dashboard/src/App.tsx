@@ -130,6 +130,7 @@ function Console({ access, onExpired, onExit }: { access: OperatorAccess; onExpi
       {stopped && <section role="status" className="banner stopped emergency-banner">
         <CircleStop size={24} aria-hidden="true" /><div>
           <strong>{stale ? 'Last confirmed state: network stopped' : 'Emergency stop active'} · epoch {data.network.epoch}</strong>
+          {data.stop_event_id !== null && <p>Emergency-stop event #{data.stop_event_id}</p>}
           <p>Workflow controls are disabled. You can still inspect workflows and resume the network from the header.</p>
           {data.stop_cancelled_runs.length > 0 && <><p>Workflows cancelled by this stop</p>
             <ul>{data.stop_cancelled_runs.map(id => {

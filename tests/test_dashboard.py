@@ -20,7 +20,7 @@ def test_operator_dashboard_contract(tmp_path: Path) -> None:
             data = (await client.get("/admin/dashboard", headers=headers)).raise_for_status().json()
             assert data["network"] == {"status": "running", "epoch": 0}
             assert data["agents"] == data["runs"] == []
-            assert {item["case_id"] for item in data["cases"]} == {"case-a", "case-b"}
+            assert {item["case_id"] for item in data["cases"]} == {"case-a", "case-b", "case-c", "case-d"}
             failed = (await client.post("/runs", headers=headers,
                                         json={"case_id": "case-a", "dataset_version": "v1"})).raise_for_status().json()
             data = (await client.get("/admin/dashboard", headers=headers)).raise_for_status().json()

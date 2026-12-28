@@ -10,10 +10,18 @@ expected = json.loads((data / "ground_truth.json").read_text())
 
 
 def test_independent_quarters() -> None:
-    assert cases.keys() == expected.keys() == {"case-a", "case-b"}
-    assert [r["company_id"] for r in expected["case-a"]] != [
-        r["company_id"] for r in expected["case-b"]
-    ]
+    assert cases.keys() == expected.keys() == {"case-a", "case-b", "case-c", "case-d"}
+    rankings = {tuple(row["company_id"] for row in results) for results in expected.values()}
+    assert len(rankings) == len(cases)
+    rows = [row for sources in cases.values() for row in sources]
+    assert len({row["source_id"] for row in rows}) == len(rows)
+    assert len({row["source_text"] for row in rows}) == len(rows)
+    numerical_inputs = {
+        tuple((row["capacity_mw"], row["energy_mwh"], row["hours"])
+              for row in sorted(sources, key=lambda item: item["company_id"]))
+        for sources in cases.values()
+    }
+    assert len(numerical_inputs) == len(cases)
 
 
 @pytest.mark.parametrize("case_id", cases)

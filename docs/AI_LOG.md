@@ -89,3 +89,11 @@
 - Reviewed candidate repository files for common credential signatures, secret-bearing filenames and matches to the three ignored local private keys, with zero findings. Confirmed environment files, private keys, SQLite data and build output are ignored. The PDF was extracted and verified as exactly one readable page.
 - Final live mode was deterministic. The optional local model and self-healing path were outside the verified demo. Prepared the README, report, demo script and judging Q&A. Recording and submission remain with the developer.
 - Installed the frontend in a fresh temporary directory from the repository lockfile with `npm ci` and rebuilt successfully. The same nonblocking Vite warnings appeared.
+
+### Final evidence-consistency pass
+
+- Agent Directory now separates validated stages, reward-eligibility entries, duplicate-reward audit events and current reputation. Discovery displays the requester from the persisted discovery audit event alongside the candidate from the saved decision. Live Run distinguishes the next case from the inspected run and gives a reason when workflow start is disabled.
+- Attack Arena separates the legitimate feedback control from rejected fake reviews and shows the two isolated bad-work variants independently. Reproduced archived emergency-stop event #9, workflow cancellation event #8, and a separate cancellation-first event #24 with an observed HTTP 409 final-submission rejection. Each fixture ID is scoped to its own database.
+- Final backend suite: 51 passed in 10.56 seconds. Individual impersonation, fake-review and bad-work runners passed 1, 1 and 2 cases. Combined runner passed 3/3 scenarios. TypeScript and the Vite production build passed with the existing bundle-size and dependency-directive warnings.
+- The first verification attempts revealed that some audit entries omit a code and that the browser can render part of the receipt list while the run is still settling. The assertions now tolerate optional audit fields, inspect the expanded decision, and wait for all three receipts.
+- The final headless Chrome run passed against a temporary runtime. It exercised both cases, discovery attribution, persisted counters, expandable fingerprint, stop and resume, and the separate recorded scenarios and human-control evidence.

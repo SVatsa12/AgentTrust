@@ -73,10 +73,10 @@ Normal restarts reuse the database and key files in `.runtime/`. Keep those file
 1. Open **Agent Directory** and inspect an agent's synthetic owner, permissions, and fingerprint.
 2. Open **Live Run**, select **Case A**, and click **Start workflow**. Open the **Discovery** pipeline step and expand a decision to see selected and excluded candidates.
 3. Wait for **Verified final report**. In the clean rehearsal, Aurora ranked first at **50.00%**. Expand a reputation receipt to inspect its event-time score and validation evidence.
-4. Repeat Case A to observe **Reward already earned** and no additional reward. A fresh Case B ranks Cedar first at **57.97%**.
+4. Repeat Case A to observe **Reward already earned** and no additional reward. Choose a different case from the same selector for fresh work. Case B ranks Cedar first at **57.97%**, Case C ranks Ember first at **52.34%**, and Case D ranks Delta first at **57.52%**.
 5. Open **Attack Arena** for the three recorded outcomes. Use **Emergency stop** during an active run to see the confirmed epoch and cancelled workflow, then **Resume network**.
 
-See the [timed demo script](docs/demo_script.md) and [judge Q&A](docs/judging_qa.md).
+See the [timed demo script](docs/demo_script.md).
 
 ## Independent defensive verification
 
@@ -101,7 +101,11 @@ The runners execute fixed pytest cases against the same FastAPI application **in
 
 Scores start at 50 and are clamped to 0–100. Defaults are +5 for independently validated work, −10 for rejected work, and −3 for an accepted-stage timeout. Cancellation, expired unaccepted offers and social ratings have zero score impact. A stage settles once. Positive rewards additionally require an operator-started workflow and a unique combination of worker owner, role and canonical case fingerprint. The score, settlement and evidence commit in the same SQLite write transaction.
 
+Agent Directory shows total validated stages, completed stages with a recorded reward-eligibility entry, blocked duplicate rewards and current reputation separately. Repeating a case can produce another validated result while the original reward remains the only one for that owner, role and case. The identity inspector shows a short agent ID and expands to the full SHA-256 public-key fingerprint.
+
 Only the operator can start or cancel runs, suspend or restore identities, stop or resume the network, or inspect stored rejected artifacts through the admin API. Emergency stop advances the network epoch and cancels active work atomically. Mutations check the persisted network and run state. A result that loses the cancellation race cannot publish or earn an additional reward. Resume permits fresh work and preserves the cancelled run record.
+
+Live Run separates the case for the next workflow from the run currently under inspection. The discovery inspector uses the persisted requester and selected candidate for each decision. Attack Arena shows live audit events separately from archived human-control fixtures, including an observed late final-submission rejection.
 
 ## Final verification
 
@@ -128,4 +132,4 @@ npm --prefix dashboard run build
 - The self-healing replacement bonus was deferred to preserve the verified rejection and publication path. There is no public deployment or live attack mode. Linux/macOS commands are documented; the final rehearsal ran on Windows.
 - Exclude `.runtime/`, local environment files, databases, private keys, credentials, dependencies and build output from submission. The launcher generates fresh local credentials on setup.
 
-[One-page report](docs/one_page_report.pdf) · [AI usage log](docs/AI_LOG.md) · [Implementation plan](implementation_plan.md) · [Official event page](https://dumroo.ai/hackathon/)
+[One-page report](docs/one_page_report.pdf) · [AI usage log](docs/AI_LOG.md) · [Official event page](https://dumroo.ai/hackathon/)

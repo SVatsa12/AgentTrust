@@ -26,6 +26,8 @@ class DashboardAgent(Profile):
     available: bool
     validated_work: int
     rejected_work: int
+    reward_eligible_work: int
+    duplicate_rewards_prevented: int
 
 
 class DashboardStage(s.StageView):
@@ -50,6 +52,8 @@ class DashboardSnapshot(s.Contract):
     runs: list[DashboardRun]
     cases: list[DashboardCase]
     stop_cancelled_runs: list[s.Id]
+    stop_event_id: int | None
+    minimum_discovery_trust: int
 
 
 class ReputationReceipt(s.Contract):
@@ -136,6 +140,16 @@ def dashboard_snapshot(request: Request) -> DashboardSnapshot:
             .where(m.Stage.status.in_(("validated", "rejected")))
             .group_by(m.Stage.assignee_id, m.Stage.status)
         )}
+        reward_eligible = dict(session.execute(
+            select(m.Stage.assignee_id, func.count()).join(m.RewardEligibility, m.RewardEligibility.stage_id == m.Stage.id)
+            .group_by(m.Stage.assignee_id)
+        ).all())
+        duplicate_rewards = dict(session.execute(
+            select(m.Event.actor_id, func.count()).where(
+                m.Event.kind == s.EventType.TRUST,
+                m.Event.detail["code"].as_string() == "REWARD_ALREADY_EARNED",
+            ).group_by(m.Event.actor_id)
+        ).all())
         cutoff = m.utc_now() - timedelta(seconds=5)
         agents = []
         for agent in session.scalars(select(m.Agent).order_by(m.Agent.name)):
@@ -146,6 +160,8 @@ def dashboard_snapshot(request: Request) -> DashboardSnapshot:
                            and agent.id not in busy),
                 validated_work=outcomes.get((agent.id, "validated"), 0),
                 rejected_work=outcomes.get((agent.id, "rejected"), 0),
+                reward_eligible_work=reward_eligible.get(agent.id, 0),
+                duplicate_rewards_prevented=duplicate_rewards.get(agent.id, 0),
             ))
         version, cases = request.app.state.dataset
         stop = session.scalar(select(m.Event).where(
@@ -162,4 +178,6 @@ def dashboard_snapshot(request: Request) -> DashboardSnapshot:
                                stages=stages[run.id]) for run in runs],
             cases=[DashboardCase(case_id=case_id, dataset_version=version) for case_id in cases],
             stop_cancelled_runs=stop.detail["cancelled_runs"] if stop else [],
+            stop_event_id=stop.id if stop else None,
+            minimum_discovery_trust=request.app.state.settings.min_discovery_trust,
         )

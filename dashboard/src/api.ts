@@ -14,6 +14,7 @@ export const agentSchema = z.object({
   capabilities: z.array(text), permissions: z.array(text), registered_at: stamp, last_seen: stamp.nullable(),
   status: z.enum(['active', 'suspended']), trust_score: number.min(0).max(100),
   online: z.boolean(), available: z.boolean(), validated_work: number, rejected_work: number,
+  reward_eligible_work: number, duplicate_rewards_prevented: number,
 })
 const stage = z.object({ id: text, run_id: text, role, status: stageStatus, version: number,
   assignee_id: nullable, requester_id: nullable.optional(), deadline: stamp.nullable(), offer_deadline: stamp.nullable().optional() })
@@ -24,6 +25,8 @@ export const snapshotSchema = z.object({
   workflow_counts: z.record(text, number), cases: z.array(option),
   runs: z.array(run.extend({ created_at: stamp, completed_at: stamp.nullable() })),
   stop_cancelled_runs: z.array(text).default([]),
+  stop_event_id: number.int().nullable(),
+  minimum_discovery_trust: number,
 })
 const researchRow = z.object({ company_id: text, capacity_mw: number, energy_mwh: number, hours: number,
   capacity_factor_pct: text.regex(/^(100\.00|[0-9]{1,2}\.[0-9]{2})$/), source_id: text })
@@ -35,7 +38,8 @@ const validation = z.object({ stage_id: text, artifact_id: text, passed: z.boole
 const details = run.extend({ report: report.nullable(), reason: nullable, validations: z.array(validation) })
 const candidate = z.object({ agent_id: text, trust_score: number, eligible: z.boolean(), reasons: z.array(text) })
 const decision = z.object({ id: text, capability: text, role, stage_id: nullable, chosen_id: nullable,
-  reason: text, created_at: stamp, candidates: z.array(candidate) })
+  reason: text, created_at: stamp, candidates: z.array(candidate),
+  requester_id: nullable, requester_type: nullable, discovery_event_id: number.int().nullable() })
 const artifact = z.object({ id: text, sha256: text, status: z.enum(['untrusted', 'validated', 'rejected']),
   payload: json, stage_id: text, role })
 const history = z.object({ id: text, old_score: number, new_score: number, applied_delta: number,
@@ -50,12 +54,19 @@ const control = z.object({ status: text, changed: z.boolean(), event_id: number,
 const defenseEvidence = z.object({
   kind: z.literal('isolated_defensive_regression'),
   invalid_work: z.array(z.object({
+    scenario: z.enum(['A', 'B']),
     researcher: text, researcher_before: number, researcher_after: number,
-    alternate: text, alternate_score: number,
+    alternate: text, alternate_score: number, reviewer_before: number, reviewer_after: number,
+    intake_status: number.int(), report_published: z.boolean(),
+  })).optional(),
+  controls: z.array(z.object({
+    label: text, event_id: number.int(), cancellation_event_id: number.int().optional(),
+    workflow_status: status, workflow_epoch: number, network_epoch: number.optional(),
+    late_submission_status: number.int().optional(),
   })).optional(),
   scenarios: z.array(z.object({
     name: text,
-    checks: z.array(z.object({ action: text, response: text, outcome: text })),
+    checks: z.array(z.object({ action: text, response: text, outcome: text, legitimate_control: z.boolean().optional() })),
     limitation: text,
     assertions_passed: z.boolean().optional(),
     reputation: z.array(z.object({ subject: text, before: number, after: number })).optional(),

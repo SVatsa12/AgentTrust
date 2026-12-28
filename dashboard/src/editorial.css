@@ -48,7 +48,11 @@ h1,h2,h3,h4{letter-spacing:-.025em}h1{font-family:Georgia,"Times New Roman",seri
 .attack-lanes{display:grid;gap:13px}.lane-header{display:flex;align-items:center;gap:11px;padding:14px 17px;border-bottom:1px solid var(--line)}.lane-header>div{flex:1}.lane-header h2{font:500 26px/1 Georgia,serif}.lane-header p{font-size:12px;color:var(--muted);margin-top:4px}
 .lane-columns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.lane-columns>div{padding:15px 17px;min-width:0}.lane-columns>div+div{border-left:1px solid var(--line)}.lane-columns h3{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:#586258;margin-bottom:8px}.lane-columns ul{margin:0;padding:0;list-style:none;display:grid;gap:9px}
 .lane-columns li{font-size:13px;line-height:1.4;color:#17221b}.lane-columns li span{display:block;color:#586258;font-size:12px;margin-top:2px}.score-change{font:500 27px/1 Georgia,serif;letter-spacing:-.05em}.lane-footer{border-top:1px solid var(--line);background:#f8f9f4;padding:9px 17px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.lane-footer p{font-size:11px;color:var(--muted)}.lane-footer code{font-size:11px;color:#3c6047}
-.recorded-publication+ .recorded-publication{border-top:1px solid var(--line);padding-top:9px}
+.recorded-case{min-width:0;border:1px solid var(--line);border-radius:7px;background:#f8f9f4;padding:12px}
+.recorded-case h3,.recorded-control h3{font-size:14px;margin:0 0 6px}.recorded-case p,.recorded-control p{font-size:13px;margin:5px 0}
+.recorded-control{border-top:1px solid var(--line);background:#f5f8f1}
+.fingerprint-detail summary{cursor:pointer;color:#345840;font-weight:600}
+.fingerprint-detail p{margin-top:5px;overflow-wrap:anywhere}
 .publication-blocked{display:flex;align-items:center;gap:6px;width:fit-content;color:#8e2525;background:#f7e5e3;border-radius:5px;padding:4px 7px;margin:5px 0;font-size:12px}
 .publication-blocked svg{flex-shrink:0}
 .identicon{display:inline-grid;grid-template-columns:repeat(5,1fr);grid-template-rows:repeat(5,1fr);width:25px;height:25px;padding:3px;gap:1px;flex:none;border-radius:4px;background:#e5eee0;color:#345840}

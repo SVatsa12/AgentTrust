@@ -107,7 +107,7 @@ export function Pipeline({ run, detail, agents, artifacts, events, decisions, di
   }
   const planner = make('Planner intake', 'planner', GitBranch, 'STAGE_ACCEPTED')
   const chosen = [...decisions].reverse().find(item => item.chosen_id !== null && item.stage_id !== null)
-  const discoveryStep: Step = { title: 'Discovery', status: chosen ? 'completed' : run?.status === 'cancelled' ? 'cancelled' : 'pending', owner: chosen ? identity(chosen.chosen_id) : 'Awaiting selection',
+  const discoveryStep: Step = { title: 'Discovery', status: chosen ? 'completed' : run?.status === 'cancelled' ? 'cancelled' : 'pending', owner: 'Server ranking',
     stamp: chosen?.created_at, reference: chosen && `Decision ${cut(chosen.id)}`, icon: Search, body: discovery }
   const gate = run ? gateState(run, detail) : 'pending'
   const gateEvent = [...observed].reverse().find(event => event.kind === 'validation' && (event.detail.code === 'VALIDATION_PASSED' || event.detail.code === 'VALIDATION_FAILED'))

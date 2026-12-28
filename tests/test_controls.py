@@ -99,6 +99,12 @@ def test_stop_persists_resume_allows_only_new_epoch(tmp_path: Path) -> None:
             snapshot = (await client.get("/admin/dashboard", headers=operator)).raise_for_status().json()
             assert snapshot["network"] == {"status": "stopped", "epoch": 1}
             assert snapshot["stop_cancelled_runs"] == [run_id]
+            assert snapshot["stop_event_id"] == stopped["event_id"]
+            stop_events = (await client.get("/events", headers=operator)).raise_for_status().json()
+            cancelled = next(item for item in stop_events if item["run_id"] == run_id
+                             and item["detail"]["code"] == "RUN_CANCELLED")
+            print(f"STOP_EVIDENCE stop_event_id={stopped['event_id']}, cancel_event_id={cancelled['id']}, "
+                  f"status=cancelled, run_epoch=0, stop_epoch={stopped['epoch']}", flush=True)
             duplicate = (await client.post("/admin/network/stop", headers=operator,
                                            json={"reason": "repeat"})).raise_for_status().json()
             assert not duplicate["changed"] and duplicate["epoch"] == 1
@@ -193,7 +199,7 @@ async def verify_order(tmp_path: Path, ordering: str) -> None:
         assert (await submit()).status_code == 409
         print(f"CONTROL_EVIDENCE {ordering}: submit={submitted.status_code}, cancel={cancelled.status_code}, "
               f"status={row['status']}, planner={scores['planner']}, artifacts={len(inspection)}, "
-              f"event_id={cancellation_event['id']}, code={event_code}", flush=True)
+              f"event_id={cancellation_event['id']}, code={event_code}, run_epoch={row['epoch']}", flush=True)
 
 
 def test_cancel_first(tmp_path: Path) -> None:

@@ -65,6 +65,9 @@ try {
   await page.locator('.pipeline-inspector summary').first().click()
   await page.locator('.candidate-list').first().waitFor()
   await page.getByRole('columnheader', {name:'Reputation at selection'}).waitFor()
+  const openDecision = page.locator('.pipeline-inspector details[open]')
+  await openDecision.getByText('Discovery requester', {exact:true}).waitFor()
+  await openDecision.getByText('Selected candidate', {exact:true}).waitFor()
   const chosen = page.locator('.candidate-list tbody tr').filter({has: page.getByText('Selected', {exact:true})}).first()
   await chosen.getByRole('cell', {name:'50', exact:true}).waitFor()
   await page.locator('.candidate-list').getByText('Excluded', {exact: true}).first().waitFor()
@@ -88,7 +91,7 @@ try {
     await page.screenshot({path: process.env.DASHBOARD_SCREENSHOT_DIR + '/live-run-laptop.png', fullPage:true, animations:'disabled'})
   }
   await named('Start workflow').click()
-  await page.locator('.reputation-receipts summary').filter({hasText:'55 → 55 (+0)'}).first().waitFor({timeout:30000})
+  await page.locator('.reputation-receipts summary').filter({hasText:'55 → 55 (+0)'}).nth(2).waitFor({timeout:30000})
   assert.equal(await page.locator('.reputation-receipts summary').filter({hasText:'Reward already earned'}).count(), 3)
   await page.locator('.reputation-receipts summary').filter({hasText:'Reward already earned'}).first().click()
   await page.locator('.reputation-receipts pre:visible').getByText(/validation_id/).waitFor()
@@ -102,7 +105,11 @@ try {
   await page.getByText('50 → 55 (+5)', {exact:true}).waitFor()
   await page.getByText('55 → 55 (+0)', {exact:true}).waitFor()
   await page.getByRole('heading', {name:'Agent inspector'}).waitFor()
-  await page.getByText('Public-key fingerprint', {exact:true}).waitFor()
+  await page.getByText('Public-key fingerprint', {exact:true}).click()
+  await page.getByText(/shortened agent ID is the prefix/).waitFor()
+  for (const [label, count] of [['Total validated tasks', '2'], ['Reward-eligible completed work', '1'], ['Duplicate rewards prevented', '1']]) {
+    await page.locator('.profile-score > div').filter({hasText:label}).getByText(count, {exact:true}).waitFor()
+  }
   if (process.env.DASHBOARD_SCREENSHOT_DIR) {
     await page.screenshot({path: process.env.DASHBOARD_SCREENSHOT_DIR + '/agent-directory.png', fullPage:true, animations:'disabled'})
   }
@@ -127,6 +134,8 @@ try {
   await confirmation('Emergency stop')
   await page.getByText('Network stopped', {exact:true}).waitFor()
   await page.getByText(/Emergency stop active · epoch 1/).waitFor()
+  await page.getByText(/Emergency-stop event #\d+/).waitFor()
+  await page.getByText('Network stopped. Resume the network to start work.', {exact:true}).waitFor()
   await page.getByText('Workflows cancelled by this stop', {exact:true}).waitFor()
   await page.locator('.emergency-banner').getByRole('button').first().click()
   await page.locator('.validation-gate').getByText('Run cancelled', {exact:true}).waitFor()
@@ -144,6 +153,10 @@ try {
   await page.getByText('HTTP 201 — Artifact received', {exact:true}).first().waitFor()
   assert.equal(await page.getByText('Publication blocked', {exact:true}).count(), 2)
   assert.equal(await page.getByText('Recorded discovery selection', {exact:true}).count(), 2)
+  await page.getByRole('heading', {name:/Scenario A: Incorrect research with correct Reviewer rejection/}).waitFor()
+  await page.getByRole('heading', {name:/Scenario B: Incorrect research with incorrect Reviewer approval/}).waitFor()
+  await page.getByRole('heading', {name:'Legitimate feedback control'}).waitFor()
+  await page.getByText('Late submission rejected · HTTP 409', {exact:true}).waitFor()
   assert.equal(await page.getByText('Defense passed', {exact:true}).count(),3)
   assert.equal(await page.locator('.score-change').getByText('50 → 50', {exact:true}).count(),2)
   if (process.env.DASHBOARD_SCREENSHOT_DIR) {

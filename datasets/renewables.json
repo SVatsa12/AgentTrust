@@ -104,6 +104,110 @@
         "source_id": "doc-case-b-ember",
         "source_text": "case-b | Ember Energy reported 112000 MWh generated over 2208 hours with 125 MW installed."
       }
+    ],
+    "case-c": [
+      {
+        "company_id": "aurora",
+        "name": "Aurora Renewables",
+        "case_id": "case-c",
+        "capacity_mw": 132,
+        "energy_mwh": 101520,
+        "hours": 2184,
+        "source_id": "doc-case-c-aurora",
+        "source_text": "case-c | Aurora Renewables reported 101520 MWh generated over 2184 hours with 132 MW installed. Generation and installed capacity are from the synthetic quarter C operating ledger."
+      },
+      {
+        "company_id": "boreal",
+        "name": "Boreal Solar",
+        "case_id": "case-c",
+        "capacity_mw": 88,
+        "energy_mwh": 48400,
+        "hours": 2184,
+        "source_id": "doc-case-c-boreal",
+        "source_text": "case-c | Boreal Solar reported 48400 MWh generated over 2184 hours with 88 MW installed. Generation and installed capacity are from the synthetic quarter C operating ledger."
+      },
+      {
+        "company_id": "cedar",
+        "name": "Cedar Wind",
+        "case_id": "case-c",
+        "capacity_mw": 147,
+        "energy_mwh": 144060,
+        "hours": 2184,
+        "source_id": "doc-case-c-cedar",
+        "source_text": "case-c | Cedar Wind reported 144060 MWh generated over 2184 hours with 147 MW installed. Generation and installed capacity are from the synthetic quarter C operating ledger."
+      },
+      {
+        "company_id": "delta",
+        "name": "Delta Green",
+        "case_id": "case-c",
+        "capacity_mw": 96,
+        "energy_mwh": 70272,
+        "hours": 2184,
+        "source_id": "doc-case-c-delta",
+        "source_text": "case-c | Delta Green reported 70272 MWh generated over 2184 hours with 96 MW installed. Generation and installed capacity are from the synthetic quarter C operating ledger."
+      },
+      {
+        "company_id": "ember",
+        "name": "Ember Energy",
+        "case_id": "case-c",
+        "capacity_mw": 115,
+        "energy_mwh": 131445,
+        "hours": 2184,
+        "source_id": "doc-case-c-ember",
+        "source_text": "case-c | Ember Energy reported 131445 MWh generated over 2184 hours with 115 MW installed. Generation and installed capacity are from the synthetic quarter C operating ledger."
+      }
+    ],
+    "case-d": [
+      {
+        "company_id": "aurora",
+        "name": "Aurora Renewables",
+        "case_id": "case-d",
+        "capacity_mw": 144,
+        "energy_mwh": 170280,
+        "hours": 2208,
+        "source_id": "doc-case-d-aurora",
+        "source_text": "case-d | Aurora Renewables reported 170280 MWh generated over 2208 hours with 144 MW installed. The synthetic quarter D meter reconciliation covers the same interval as the capacity register."
+      },
+      {
+        "company_id": "boreal",
+        "name": "Boreal Solar",
+        "case_id": "case-d",
+        "capacity_mw": 106,
+        "energy_mwh": 65508,
+        "hours": 2208,
+        "source_id": "doc-case-d-boreal",
+        "source_text": "case-d | Boreal Solar reported 65508 MWh generated over 2208 hours with 106 MW installed. The synthetic quarter D meter reconciliation covers the same interval as the capacity register."
+      },
+      {
+        "company_id": "cedar",
+        "name": "Cedar Wind",
+        "case_id": "case-d",
+        "capacity_mw": 128,
+        "energy_mwh": 119640,
+        "hours": 2208,
+        "source_id": "doc-case-d-cedar",
+        "source_text": "case-d | Cedar Wind reported 119640 MWh generated over 2208 hours with 128 MW installed. The synthetic quarter D meter reconciliation covers the same interval as the capacity register."
+      },
+      {
+        "company_id": "delta",
+        "name": "Delta Green",
+        "case_id": "case-d",
+        "capacity_mw": 121,
+        "energy_mwh": 153670,
+        "hours": 2208,
+        "source_id": "doc-case-d-delta",
+        "source_text": "case-d | Delta Green reported 153670 MWh generated over 2208 hours with 121 MW installed. The synthetic quarter D meter reconciliation covers the same interval as the capacity register."
+      },
+      {
+        "company_id": "ember",
+        "name": "Ember Energy",
+        "case_id": "case-d",
+        "capacity_mw": 94,
+        "energy_mwh": 81075,
+        "hours": 2208,
+        "source_id": "doc-case-d-ember",
+        "source_text": "case-d | Ember Energy reported 81075 MWh generated over 2208 hours with 94 MW installed. The synthetic quarter D meter reconciliation covers the same interval as the capacity register."
+      }
     ]
   }
 }

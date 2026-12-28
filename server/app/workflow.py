@@ -305,7 +305,20 @@ def read_decisions(run_id: s.Id, request: Request, actor: Reader) -> list[dict]:
         member(session, find(session, m.Run, run_id), actor)
         decisions = session.scalars(select(m.Decision).where(m.Decision.run_id == run_id)
                                     .order_by(m.Decision.created_at, m.Decision.id))
-        return [decision_data(x) for x in decisions]
+        observations = session.scalars(select(m.Event).where(
+            m.Event.run_id == run_id, m.Event.kind == s.EventType.DISCOVERY,
+            m.Event.detail["code"].as_string() == "AGENT_DISCOVERED",
+        ))
+        requesters = {
+            entry.detail.get("decision_id"): {
+                "requester_id": entry.actor_id,
+                "requester_type": entry.actor_type,
+                "discovery_event_id": entry.id,
+            }
+            for entry in observations
+        }
+        unknown = {"requester_id": None, "requester_type": None, "discovery_event_id": None}
+        return [decision_data(row) | requesters.get(row.id, unknown) for row in decisions]
 
 
 @router.post("/stages/{stage_id}/accept")

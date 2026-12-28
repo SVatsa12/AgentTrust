@@ -20,7 +20,7 @@ from sdk.crypto import fingerprint, load_key, sign
 from sdk.client import AgentClient
 
 
-def test_two_cases_over_real_http(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_four_cases_over_real_http(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     with socket.socket() as listener:
         listener.bind(("127.0.0.1", 0))
         port = listener.getsockname()[1]
@@ -58,9 +58,13 @@ def test_two_cases_over_real_http(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
             assert [row["trust_score"] for row in rows] == [50] * 3
             gold = json.loads((Path(__file__).resolve().parents[1] / "datasets" /
                                "ground_truth.json").read_text(encoding="utf-8"))
-            duplicate_run = None
-            for case_id, scores in [
-                ("case-a", 55), ("case-a", 55), ("case-b", 60),
+            legacy_duplicate_run = None
+            rewarded_cases: set[str] = set()
+            duplicates = 0
+            after_event = 0
+            for case_id, scores, duplicate in [
+                ("case-a", 55, False), ("case-a", 55, True), ("case-b", 60, False),
+                ("case-c", 65, False), ("case-d", 70, False), ("case-c", 70, True), ("case-d", 70, True),
             ]:
                 root = operator.post("/runs", json={"case_id": case_id, "dataset_version": "v1"})
                 run_id = root.raise_for_status().json()["id"]
@@ -79,7 +83,16 @@ def test_two_cases_over_real_http(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
                 assert all(item["chosen_id"] for item in decisions)
                 assert any("SAME_OWNER" in candidate["reasons"] for item in decisions
                            for candidate in item["candidates"])
-                events = operator.get("/events").raise_for_status().json()
+                events = operator.get("/events", params={"after_id": after_event}).raise_for_status().json()
+                after_event = events[-1]["id"]
+                discoveries = {event["id"]: event for event in events if event["detail"].get("code") == "AGENT_DISCOVERED"}
+                for decision in decisions:
+                    discovery = discoveries[decision["discovery_event_id"]]
+                    assert discovery["detail"]["decision_id"] == decision["id"]
+                    assert decision["requester_id"] == discovery["actor_id"]
+                    assert decision["requester_type"] == ("operator" if decision["role"] == "planner" else "agent")
+                    if decision["role"] != "planner":
+                        assert decision["requester_id"] != decision["chosen_id"]
                 codes = [e["detail"]["code"] for e in events if e["run_id"] == run_id]
                 assert codes.count("ARTIFACT_SUBMITTED") == codes.count("STEP_EXECUTED") == 3
                 assert all(e["detail"]["mode"] == "deterministic" for e in events if e["run_id"] == run_id
@@ -88,9 +101,20 @@ def test_two_cases_over_real_http(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
                 assert [row["trust_score"] for row in profiles] == [scores] * 3
                 receipts = operator.get("/admin/dashboard/reputation", params={"run_id": run_id}).raise_for_status().json()
                 assert len(receipts) == 3
-                duplicate = codes.count("REWARD_ALREADY_EARNED") > 0
+                assert codes.count("REWARD_ALREADY_EARNED") == (3 if duplicate else 0)
                 if duplicate:
-                    duplicate_run = run_id
+                    duplicates += 1
+                    if case_id == "case-a":
+                        legacy_duplicate_run = run_id
+                else:
+                    rewarded_cases.add(case_id)
+                directory = operator.get("/admin/dashboard").raise_for_status().json()["agents"]
+                rewards = len(rewarded_cases)
+                assert len(directory) == 3
+                for agent in directory:
+                    assert agent["validated_work"] == rewards + duplicates
+                    assert agent["reward_eligible_work"] == rewards
+                    assert agent["duplicate_rewards_prevented"] == duplicates
                 assert all(receipt["evidence"]["validation_id"] and receipt["run_id"] == run_id
                            and receipt["new_score"] == scores for receipt in receipts)
                 assert {(receipt["old_score"], receipt["applied_delta"]) for receipt in receipts} == (
@@ -116,15 +140,15 @@ def test_two_cases_over_real_http(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
                                                   params={"agent_id": row["agent_id"]}).raise_for_status().json()
                     assert next(receipt for receipt in receipts if receipt["agent_id"] == row["agent_id"]) in agent_receipts
                 print("OBSERVED", case_id, run_id, scores, codes.count("REWARD_ALREADY_EARNED"), flush=True)
-            # Simulate pre-receipt data after Case B has already raised the live scores to 60.
-            assert duplicate_run is not None
+            # Simulate pre-receipt data after later cases have already raised the live scores to 70.
+            assert legacy_duplicate_run is not None
             with sqlite3.connect(tmp_path / "agenttrust.db") as fixture:
                 fixture.execute(
                     """UPDATE events SET detail = json_remove(detail, '$.old_score', '$.new_score', '$.evidence')
                        WHERE run_id = ? AND json_extract(detail, '$.code') = 'REWARD_ALREADY_EARNED'""",
-                    (duplicate_run,),
+                    (legacy_duplicate_run,),
                 )
-            legacy = operator.get("/admin/dashboard/reputation", params={"run_id": duplicate_run}).raise_for_status().json()
+            legacy = operator.get("/admin/dashboard/reputation", params={"run_id": legacy_duplicate_run}).raise_for_status().json()
             assert len(legacy) == 3
             assert all(item["old_score"] == item["new_score"] == 55 and item["evidence"]["validation_id"]
                        for item in legacy)

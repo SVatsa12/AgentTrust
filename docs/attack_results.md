@@ -16,7 +16,7 @@ All four commands exited successfully. They run selected pytest fixtures through
 | Command | Observed result |
 |---|---|
 | `attacks.impersonation` | PASS, 1 test. Wrong key and replay each returned HTTP 401 for all three fixture identities. Concurrent verification returned 200 and 401. Trust stayed 50 and history stayed empty. Anonymous denials remained unattributed. |
-| `attacks.fake_reviews` | PASS, 1 test. Anonymous request returned 401. Self, same-owner and nonparticipant ratings returned 403. Unfinished work returned 409. Concurrent eligible and duplicate ratings returned 201 and 409. One rating was stored and target trust stayed 50. |
+| `attacks.fake_reviews` | PASS, 1 test. Anonymous request returned 401. Self, same-owner and nonparticipant ratings returned 403. Unfinished work returned 409. In the legitimate feedback control, eligible and duplicate ratings returned 201 and 409. Exactly one legitimate rating was stored and the recipient stayed at 50. Peer ratings carry zero verified reputation weight. |
 | `attacks.bad_work` | PASS, 2 tests. Concurrent submissions returned 201 and 409. Research was rejected and neither workflow published a report. Researcher trust went from 50 to 40 once in each test. A later duplicate returned 409. Reviewer trust reached 55 for correct rejection and 40 for incorrect approval. Discovery selected the alternative at trust 50. |
 | `attacks.run_all` | PASS, 3 of 3 scenarios and 4 pytest cases. Each scenario ran in its own pytest process. |
 
@@ -46,6 +46,10 @@ The isolated databases each have their own event IDs. The first two observations
 | Concurrent requests | 201 | 409 | completed | 55 | 3 | 26 `RUN_ALREADY_TERMINAL` |
 
 Already validated research and review were preserved at 55 in each case. The concurrent outcome describes the observed run. Either valid commit order is acceptable.
+
+The latest isolated rerun reproduced cancellation-first event #24 with workflow status **cancelled**, workflow epoch **0**, and HTTP **409** for the subsequent final submission. A separate emergency-stop fixture recorded stop event #9 and workflow cancellation event #8. The workflow was in epoch **0** when stop advanced the network to epoch **1**. These IDs belong to their fixture databases. The late-submission result is the observed HTTP response associated with the cancellation scenario.
+
+Bad-work Scenario A recorded correct Reviewer rejection, with Researcher **50 → 40** and Reviewer **50 → 55**. Scenario B recorded incorrect Reviewer approval, with Researcher **50 → 40** and Reviewer **50 → 40**. Both received HTTP 201 at artifact intake and ended with publication blocked. Each scenario used its own isolated baseline.
 
 ## Reproduce
 

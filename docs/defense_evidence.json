@@ -18,9 +18,9 @@
       "reputation": [{"subject": "Rating recipient", "before": 50, "after": 50}],
       "checks": [
         {"action": "Rate from self, same owner, or nonparticipant", "response": "HTTP 403", "outcome": "Rating rejected"},
-        {"action": "Submit duplicate eligible ratings concurrently", "response": "HTTP 201 and 409", "outcome": "One feedback row stored. Target trust stayed at 50."}
+        {"action": "Submit feedback from an eligible participant and repeat it concurrently", "response": "HTTP 201 and 409", "outcome": "One legitimate rating was stored. The duplicate was rejected. Recipient reputation stayed unchanged.", "legitimate_control": true}
       ],
-      "limitation": "Independently enrolled owners can still collude. Social ratings carry zero verified trust weight."
+      "limitation": "Peer ratings carry zero verified reputation weight. Independently enrolled owners can still collude."
     },
     {
       "name": "Bad work",
@@ -42,6 +42,23 @@
     "failed": 0,
     "seconds": 10.01
   },
+  "controls": [
+    {
+      "label": "Emergency stop",
+      "event_id": 9,
+      "cancellation_event_id": 8,
+      "workflow_status": "cancelled",
+      "workflow_epoch": 0,
+      "network_epoch": 1
+    },
+    {
+      "label": "Cancellation committed before final submission",
+      "event_id": 24,
+      "workflow_status": "cancelled",
+      "workflow_epoch": 0,
+      "late_submission_status": 409
+    }
+  ],
   "commit_ordering": [
     {
       "test": "cancel first",
@@ -108,20 +125,26 @@
   ],
   "invalid_work": [
     {
+      "scenario": "A",
+      "intake_status": 201,
       "researcher": "backup",
       "researcher_before": 50,
       "researcher_after": 40,
       "alternate": "research",
       "alternate_score": 50,
+      "reviewer_before": 50,
       "reviewer_after": 55,
       "report_published": false
     },
     {
+      "scenario": "B",
+      "intake_status": 201,
       "researcher": "research",
       "researcher_before": 50,
       "researcher_after": 40,
       "alternate": "backup",
       "alternate_score": 50,
+      "reviewer_before": 50,
       "reviewer_after": 40,
       "report_published": false
     }
